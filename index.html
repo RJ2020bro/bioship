@@ -167,6 +167,11 @@ button:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
 .opt.right{border-color:var(--glow);background:rgba(143,245,207,.1)}
 .opt.right .k{background:var(--glow);color:var(--ink);border-color:var(--glow)}
 .opt.wrong{border-color:var(--coral);background:rgba(255,122,92,.1)}
+html.cb .opt.right{border-color:#5aa8ff;background:rgba(90,168,255,.14)}html.cb .opt.wrong{border-color:#ffa53a;background:rgba(255,165,58,.12)}
+html.rm *,html.rm *:before,html.rm *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+.setg{text-align:left;display:grid;gap:14px;margin:18px 0}.setg label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;font-size:1rem}
+.setg input[type=range]{width:min(52vw,220px);accent-color:var(--glow)}.setg input[type=checkbox]{width:22px;height:22px;accent-color:var(--glow)}
+.setg .seg{grid-template-columns:repeat(3,1fr);background:rgba(43,27,11,.06);border-color:rgba(43,27,11,.25);backdrop-filter:none}.setg .seg button{padding:8px;border-radius:10px;border:1px solid transparent;color:inherit}.setg .seg button.on{background:rgba(154,42,26,.12);border-color:#9a2a1a;font-weight:600}
 .opt.wrong .k{background:var(--coral);color:var(--ink);border-color:var(--coral)}
 .opt.fade{opacity:.4}
 .opt.gone{opacity:.18;text-decoration:line-through}
@@ -728,7 +733,7 @@ body .logo .t-swash{color:var(--ink-m)}
     <div class="t-mode" id="tDiff"></div>
     <div class="t-mode" id="tMode"></div>
     <div class="t-row"><button class="btn" id="tGo">Begin the voyage</button><button class="btn ghost" id="tLog"><span class="ico" data-i="book"></span>Logbook</button><button class="iconbtn sndBtn" aria-label="Toggle sound"><span class="ico sndIco"></span></button><button class="t-reset" id="tReset" hidden>Reset progress</button></div>
-    <div class="t-row2"><button class="btn ghost sm" id="tDuel">1v1 duel</button><button class="btn ghost sm" id="tRank">Leaderboard</button><button class="btn ghost sm" id="tGfx"></button></div>
+    <div class="t-row2"><button class="btn ghost sm" id="tDuel">1v1 duel</button><button class="btn ghost sm" id="tRank">Leaderboard</button><button class="btn ghost sm" id="tSet">Settings</button></div>
     <p class="mono t-ver"><span id="tVer"></span> · <a href="privacy.html" target="_blank" rel="noopener" style="color:inherit">Privacy</a></p>
    </div>
   </div>
@@ -966,6 +971,13 @@ const store={
  get(k,d){try{const v=localStorage.getItem("bioship."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
  set(k,v){try{localStorage.setItem("bioship."+k,JSON.stringify(v))}catch(e){}}
 };
+/* player settings (plan step 3): volumes, reduced motion, text size, colour-safe answers, haptics */
+const PREF=Object.assign({mv:1,sv:1,rm:matchMedia("(prefers-reduced-motion: reduce)").matches,text:1,cb:false,hap:true},store.get("prefs",{}));
+function applyPrefs(){const h=document.documentElement;h.classList.toggle("rm",!!PREF.rm);h.classList.toggle("cb",!!PREF.cb);h.style.fontSize=(100*PREF.text)+"%";store.set("prefs",PREF)}
+applyPrefs();
+const ERRLOG={add(m){const l=store.get("errlog",[]);l.push(new Date().toISOString().slice(0,19)+" "+String(m).slice(0,300));store.set("errlog",l.slice(-20))},
+ report(){return ["BioShip build "+(typeof BUILD!=="undefined"?BUILD:"?"),navigator.userAgent,"graphics "+(typeof GFX!=="undefined"?GFX:"?"),"screen "+innerWidth+"x"+innerHeight+" @"+devicePixelRatio].concat(store.get("errlog",[])).join("\n")}};
+addEventListener("error",e=>ERRLOG.add((e.message||"error")+" @"+(e.lineno||"?")));addEventListener("unhandledrejection",e=>ERRLOG.add("promise: "+((e.reason&&e.reason.message)||e.reason)));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -3103,8 +3115,8 @@ const Sound=(()=>{
   try{ctx=new AC()}catch(e){return}
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3;comp.connect(ctx.destination);
   master=ctx.createGain();master.gain.value=on?1:0;master.connect(comp);
-  music=ctx.createGain();music.gain.value=.6;music.connect(master);
-  sfx=ctx.createGain();sfx.gain.value=.65;sfx.connect(master);
+  music=ctx.createGain();music.gain.value=.6*PREF.mv;music.connect(master);
+  sfx=ctx.createGain();sfx.gain.value=.65*PREF.sv;sfx.connect(master);
   const cv=ctx.createConvolver(),r=ctx.sampleRate,len=r*3.4|0,b=ctx.createBuffer(2,len,r);
   for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.8)}
   cv.buffer=b;rev=ctx.createGain();const ro=ctx.createGain();ro.gain.value=.42;rev.connect(cv);cv.connect(ro);ro.connect(master);
@@ -3176,7 +3188,8 @@ const Sound=(()=>{
     case "clang":pluck(r(16),t,{gain:.09,dec:1.4,bus:sfx,type:"square"});pluck(r(23),t,{gain:.05,dec:1.1,bus:sfx,type:"triangle"});noise(t,.2,{gain:.12,f:4200,q:5});break;
     case "charm":pluck(r(7),t,{gain:.07,dec:1,bus:sfx,type:"sine"});pluck(r(11),t+.06,{gain:.06,dec:1.2,bus:sfx,type:"sine"});break;
    }},
-  pause(p){if(!ctx)return;p?ctx.suspend():ctx.resume()}
+  pause(p){if(!ctx)return;p?ctx.suspend():ctx.resume()},
+  vol(){if(!ctx)return;music.gain.setTargetAtTime(.6*PREF.mv,ctx.currentTime,.05);sfx.gain.setTargetAtTime(.65*PREF.sv,ctx.currentTime,.05)}
  };
  document.addEventListener("visibilitychange",()=>S.pause(document.hidden));
  return S;
@@ -4445,7 +4458,7 @@ const sunDir=new T3.Vector3(.4,.3,-1).normalize();
   if(st.mode==="title"){const a=Math.sin(time*.07)*.22;cp.sub(ct).applyAxisAngle(new T3.Vector3(0,1,0),a).add(ct);cp.y+=Math.sin(time*.11)*.6}
   if(st.camOver){const c=st.camOver,p=clamp((time-c.t0)/c.dur,0,1),e=ease(p),eT=ease(Math.min(1,p*1.5));cp.lerp(c.pos,e*c.w);ct.lerp(c.tgt,eT*c.w);if(c.after&&p>=1&&!c.doneFired){c.doneFired=true;c.after()}}
   const off=cp.clone().sub(ct);off.applyAxisAngle(new T3.Vector3(0,1,0),st.yaw);const right=new T3.Vector3().crossVectors(off,new T3.Vector3(0,1,0)).normalize();off.applyAxisAngle(right,st.pitch);cp=ct.clone().add(off);
-  st.shake*=Math.pow(.05,dt);if(st.shake>.01)cp.add(new T3.Vector3(rnd(-1,1),rnd(-1,1),0).multiplyScalar(st.shake*.35));
+  st.shake*=Math.pow(.05,dt);if(st.shake>.01&&!PREF.rm)cp.add(new T3.Vector3(rnd(-1,1),rnd(-1,1),0).multiplyScalar(st.shake*.35));
   cam.position.copy(cp);cam.lookAt(ct);cam.position.y=Math.max(cam.position.y,waveH(cam.position.x,cam.position.z,time,1,st.flow)+.8);
   water.position.x=camBase.tgt.x;water.position.z=0;sky.position.copy(cam.position);
   FXU.uFxT.value=time;if(Post.on){sun.target.position.set((shipP.x+monP.x)/2,0,(shipP.z+monP.z)/2);sun.position.copy(sun.target.position).addScaledVector(sunDir,100);
@@ -4660,8 +4673,17 @@ function toTitle(){
  $("#tGo").textContent=done?"Sail again from the start":P.unlocked===0?"Begin the voyage":"Continue the voyage";
  modeUI();Scene.mode("title");titleUI(true);
 }
+/* first-run tutorial (plan step 2): three cards, about 30 seconds, skippable, shown once */
+function tutorial(){return new Promise(res=>{const C=[
+  ["1 of 3","Sail to the monster","Each island hides a monster from myth. Your ship sails in on its own: you fight it with what you know."],
+  ["2 of 3","Answer to strike","A biology question appears. The right answer lands a blow and the timer bar shows how long you have. A wrong answer, or running out of time, costs a hull plank. The game explains every answer either way."],
+  ["3 of 3","Charms when you are stuck",`<b>Lens</b> clears two wrong answers. <b>Nacre</b> blocks the next hit. <b>Slack tide</b> adds 15 seconds. Win stars to earn more, and missed questions come back later so they stick.`]];
+ let i=0;const show=()=>{const c=C[i];overlay(`<div style="height:16vh"></div><span class="mono tag">How to play · ${c[0]}</span><h1>${c[1]}</h1><p class="sub">${c[2]}</p>
+  <div class="row" style="margin-top:22px"><button class="btn" id="tuNext">${i<C.length-1?"Next":"Set sail"}</button><button class="btn ghost" id="tuSkip">Skip</button></div>`);
+  const done=()=>{store.set("tut",1);closeOver();res()};$("#tuNext").onclick=()=>{Sound.fx("tap");if(++i<C.length)show();else done()};$("#tuSkip").onclick=()=>{Sound.fx("tap");done()}};show()})}
 async function beginFromTitle(){
  if(busy)return;Sound.fx("tap");
+ if(!store.get("tut",0)&&!TEST&&P.unlocked===0){await tutorial();await wait(380)}
  if(P.unlocked>=NODES.length){const keep={treasures:P.treasures,stats:P.stats,missed:P.missed,best:P.best,mode:P.mode,diff:P.diff,loot:P.loot,deck:P.deck,deckV:P.deckV,rank:{t:0,best:(P.rank||{}).best}};P=fresh();Object.assign(P,keep);save()}
  if(P.mode==="ranked"&&P.unlocked===0){P.rank={t:0,best:(P.rank||{}).best};save()}
  titleUI(false);const i=curIndex();busy=true;await showCard(NODES[i]);busy=false;startRun(i);
@@ -4680,7 +4702,9 @@ function startRun(i){
  setCine(false);hud();rankHud();nextQ();
 }
 let streak=0;
-function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function buzz(p){if(!PREF.hap)return;try{const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Haptics;
+ if(H){const n=Array.isArray(p)?p.reduce((a,b)=>a+b,0):p;n>=120?H.notification({type:"ERROR"}):n>=40?H.impact({style:"MEDIUM"}):H.impact({style:"LIGHT"});return}
+ navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 function windChip(){const w=$("#wind");if(!w)return;w.classList.toggle("on",streak>=2);w.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>×${streak}`;w.classList.remove("pop");void w.offsetWidth;w.classList.add("pop")}
 function hud(){
  const hv=R.shownHull!=null?R.shownHull:R.hull;$("#hull").innerHTML=Array.from({length:R.maxHull||3},(_,k)=>k).map(k=>`<i class="${k>=hv?"lost":""}">${ICON.hull}</i>`).join("");
@@ -5036,7 +5060,25 @@ function duelResult(force){if(!D||!D.done||D.shown)return;const o=D.opp||{};if(!
 $("#tDuel").onclick=()=>{Sound.fx("tap");openDuel()};
 $("#tRank").onclick=()=>{Sound.fx("tap");openRanks()};
 {const v=$("#tVer");if(v)v.textContent="Build "+BUILD+" · "+QBN.toLocaleString()+" questions"}
-{const b=$("#tGfx");if(b){const lab=()=>b.textContent="Graphics: "+(GFX==="fast"?"Fast":"Detailed");lab();b.title="Fast is smoother on Chromebooks and phones. Reloads the game.";
+function openSettings(){const T=[["Normal",1],["Large",1.15],["Larger",1.3]];
+ overlay(`<h1>Settings</h1><div class="setg">
+  <label>Music volume<input type="range" id="sMv" min="0" max="1" step=".05" value="${PREF.mv}"></label>
+  <label>Effects volume<input type="range" id="sSv" min="0" max="1" step=".05" value="${PREF.sv}"></label>
+  <label>Reduce motion<input type="checkbox" id="sRm" ${PREF.rm?"checked":""}></label>
+  <label>Colour-safe answers (blue and orange)<input type="checkbox" id="sCb" ${PREF.cb?"checked":""}></label>
+  <label>Vibration<input type="checkbox" id="sHap" ${PREF.hap?"checked":""}></label>
+  <div>Text size<div class="seg" id="sText" style="margin-top:6px">${T.map(([n,v])=>`<button class="${PREF.text===v?"on":""}" data-v="${v}">${n}</button>`).join("")}</div></div>
+  <label>Graphics: ${GFX==="fast"?"Fast":"Detailed"}<button class="btn ghost sm" id="tGfx">Switch to ${GFX==="fast"?"Detailed":"Fast"}</button></label>
+ <label>Bug report (device info and recent errors, nothing personal)<button class="btn ghost sm" id="sBug">Copy</button></label>
+ </div><p class="sub" style="font-size:.85rem">Fast graphics are smoother on Chromebooks and older phones. Switching reloads the game.</p>
+ <div class="row"><button class="btn" id="sDone">Done</button></div>`);
+ $("#sMv").oninput=e=>{PREF.mv=+e.target.value;applyPrefs();Sound.vol()};$("#sSv").oninput=e=>{PREF.sv=+e.target.value;applyPrefs();Sound.vol()};$("#sSv").onchange=()=>Sound.fx("good");
+ $("#sRm").onchange=e=>{PREF.rm=e.target.checked;applyPrefs()};$("#sCb").onchange=e=>{PREF.cb=e.target.checked;applyPrefs()};$("#sHap").onchange=e=>{PREF.hap=e.target.checked;applyPrefs();buzz(30)};
+ $$("#sText button").forEach(b=>b.onclick=()=>{PREF.text=+b.dataset.v;applyPrefs();$$("#sText button").forEach(x=>x.classList.toggle("on",x===b))});
+ $("#sDone").onclick=()=>{Sound.fx("tap");closeOver()};wireGfx();
+ $("#sBug").onclick=async()=>{const t=ERRLOG.report();try{await navigator.clipboard.writeText(t);toast("Copied. Paste it into a GitHub issue or an email.")}catch(e){prompt("Copy this report:",t)}}}
+$("#tSet").onclick=()=>{Sound.fx("tap");openSettings()};
+function wireGfx(){const b=$("#tGfx");if(b){b.title="Fast is smoother on Chromebooks and phones. Reloads the game.";
  b.onclick=()=>{Sound.fx("tap");try{localStorage.setItem("bioship-gfx2",GFX==="fast"?"pretty":"fast")}catch(e){}location.reload()}}}
 
 /* ============ v8.7 loot illustrations: one drawing per named piece (120) ============ */
