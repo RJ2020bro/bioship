@@ -42,6 +42,7 @@ writeFileSync(out + 'sw.js', sw);
 cpSync(root + 'pwa/manifest.webmanifest', out + 'manifest.webmanifest');
 cpSync(root + 'pwa/icons', out + 'icons', { recursive: true });
 for (const f of ['net.js', 'firebase-config.js']) if (existsSync(root + f)) cpSync(root + f, out + f);
+cpSync(root + 'pwa/privacy.html', out + 'privacy.html');
 if (existsSync(root + 'sculpt')) cpSync(root + 'sculpt', out + 'sculpt', { recursive: true });
 if (existsSync(root + '.nojekyll')) cpSync(root + '.nojekyll', out + '.nojekyll');
 
