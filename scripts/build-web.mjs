@@ -26,7 +26,10 @@ const head = `
 window.BIOSHIP_PLATFORM = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? 'mobile'
   : (window.bioshipDesktop ? 'desktop' : 'web');
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.bioshipDesktop) {
-  addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  // A returning visitor gets the new build on the first open: check for a new worker on every load, and when it takes over, reload once.
+  var hadSW = !!navigator.serviceWorker.controller, reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
+  addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) { r.update(); }).catch(function () {}); });
 }
 </script>
 `;

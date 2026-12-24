@@ -312,7 +312,7 @@ button:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
  #play .hud{transition:right .6s}#play:not(.cine) .hud{right:max(340px,min(440px,36vw))}
 }
 @media(max-height:620px){#play #qText{font-size:.95rem;margin-bottom:8px}#play .opt{padding:6px 10px;font-size:.84rem}#play .qmeta{padding:8px 0 0}#play .charm{min-height:28px}}
-.t-ver{font-size:.56rem;color:var(--dim);margin-top:10px;letter-spacing:.12em}
+.t-ver{font-size:.68rem;color:var(--dim);margin-top:10px;letter-spacing:.1em;font-weight:600}
 /* v8 readable reward screen */
 .win2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 4px;align-items:end}
 .win2 figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -614,7 +614,7 @@ body .logo .t-swash{color:var(--ink-m)}
 .titleui .t-in .btn.ghost,.titleui .t-in .iconbtn{color:#3e2a14;border-color:rgba(60,40,16,.45);background:rgba(255,248,228,.4);font-family:var(--fellI);font-weight:400;font-size:1.02rem}
 .titleui .t-in .btn.ghost:hover,.titleui .t-in .iconbtn:hover{border-color:#2b1b0b;color:#2b1b0b;background:rgba(255,248,228,.75)}
 .titleui .t-in .t-row2 .btn{font-size:.95rem}
-.titleui .t-ver{color:#8d744e}
+.titleui .t-ver{color:#6e5530}
 .titleui{background:linear-gradient(90deg,rgba(4,12,16,.55),transparent 60%)}
 /* loading: the same chart, printed on parchment */
 #boot{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(120% 90% at 50% 40%,#f3e6c4 0%,#e6d3a6 55%,#c9ad74 100%)}
@@ -3185,7 +3185,9 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const GFX=(()=>{let v=null;try{v=localStorage.getItem("bioship-gfx")}catch(e){}if(v==="fast"||v==="pretty")return v;
+const BUILD="10.2";
+/* the saved choice key changed in 10.2: older builds saved "fast" automatically on phones, which hid the new graphics */
+const GFX=(()=>{let v=null;try{v=localStorage.getItem("bioship-gfx2")}catch(e){}if(v==="fast"||v==="pretty")return v;
  const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(ios)return "pretty";
  const weak=/CrOS|Android|Mobile/.test(ua)||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;return weak?"fast":"pretty"})();
 if(GFX==="fast"&&T3){const L0=new T3.MeshLambertMaterial(),Base=T3.MeshLambertMaterial;
@@ -4057,14 +4059,14 @@ function bossSoft(m){m.mats.forEach(x=>{const d=x.defines;if(!d)return;if(d.FX_B
 const BOSS_ART={
  umibozu(m){const sk=m.mats[0];sk.roughness=.34;delete sk.defines.FX_SSS;sk.defines.FX_BUMP=".012";sk.envMapIntensity=.8;sk.needsUpdate=true;
   bossGlowEyes(m,"head","#e8a850",-1.2);m.root.rotation.y=-.6;bossMist(m,5,"#8fa2b4")},
- hydra(m){bossThicken(m,Array.from({length:9},(_,i)=>"n"+i+"0"),1.5);m.mats.forEach(x=>{if(x.defines&&x.defines.FX_S==="9.00"){x.color.multiplyScalar(.7);x.roughness=.34;x.metalness=.18;x.envMapIntensity=1.3;x.needsUpdate=true}});bossGlowEyes(m,"n0h","#ffcf6a",.12)},
+ hydra(m){bossSoft(m);m.mats.forEach(x=>{if(x.userData.part==="scale"){x.roughness=.32;x.metalness=.12;x.envMapIntensity=1.2;x.needsUpdate=true}});bossGlowEyes(m,"n0h","#ffc050",-1.3)},
  scylla(m){bossSoft(m);m.mats.forEach(x=>{if(x.userData.part==="hide"){x.roughness=.3;x.envMapIntensity=1.1;x.needsUpdate=true}});bossGlowEyes(m,"n0h","#e8c860",-1.5)},
- leviathan(m){bossThicken(m,["n00"],1.25);m.mats.forEach(x=>{if(x.defines&&x.defines.FX_S==="9.00"){x.roughness=.3;x.metalness=.2;x.envMapIntensity=1.4;x.needsUpdate=true}})},
- kraken(m){m.mats.forEach((x,i)=>{if(i<2){x.color.multiplyScalar(.72);x.roughness=.2;x.envMapIntensity=1.4;x.needsUpdate=true}});bossMist(m,7,"#b7a0a8")},
+ leviathan(m){bossSoft(m);m.mats.forEach(x=>{if(x.userData.part==="scale"){x.roughness=.28;x.metalness=.15;x.envMapIntensity=1.3;x.needsUpdate=true}});bossGlowEyes(m,"n0h","#9fe8ff",-1.2)},
+ kraken(m){bossSoft(m);m.mats.forEach(x=>{if(x.userData.part==="wet"){x.roughness=.22;x.envMapIntensity=1.2;x.needsUpdate=true}});bossGlowEyes(m,"mantle","#ffd27a",-1.6);bossMist(m,7,"#b7a0a8")},
  talos(m){bossSoft(m);m.mats.forEach((x,i)=>{if(x.userData.part==="metal"||x.userData.part==="gold"){x.metalness=.65;x.roughness=i==1?.5:.36;x.envMapIntensity=1.2;x.color.multiplyScalar(2.2);x.needsUpdate=true}});bossGlowEyes(m,"head","#ff9a3a",-1)},
  polyphemus(m){bossSoft(m);bossGlowEyes(m,"head","#ffd890",-1.6)},
  kumbha(m){bossSoft(m);m.mats.forEach(x=>{if(x.userData.part==="gold"){x.metalness=.9;x.roughness=.28;x.envMapIntensity=1.4;x.color.multiplyScalar(1.4);x.needsUpdate=true}});bossGlowEyes(m,"head","#ffb050",-1.4)},
- bull(m){bossGlowEyes(m,"head","#ff6a3a",.045)}};
+ bull(m){bossSoft(m);m.mats.forEach(x=>{if(x.userData.part==="jade"||x.userData.part==="gold"){x.metalness=.6;x.roughness=.3;x.envMapIntensity=1.3;x.needsUpdate=true}});bossGlowEyes(m,"head","#ff7a3a",-1.4)}};
 /* v9: which myth figures are sculpted, lazy loading (sculpt/<key>.json), and the monBuild hook */
 const SCULPT_KEY={"Izanami, Queen of Yomi":"izanami","Ao, the island-bearer":"ao","Boreas, the North Wind":"boreas","Ammit, Devourer of Hearts":"ammit","Umibōzu":"umibozu","Zmey Gorynych":"zmey","Circe of Aeaea":"circe",
  "Geryon, the three-bodied giant":"geryon","The Hydra":"hydra","Balor of the evil eye":"balor","Talos":"talos","Simhika, the shadow-seizer":"simhika","Ryūjin, the Dragon King":"ryujin","The Roc":"roc","Scylla":"scylla",
@@ -4075,7 +4077,7 @@ const SCULPTS={},sculptReq={};
 const sculptOK=(()=>{try{return typeof WebAssembly==="object"&&/^https?:$/.test(location.protocol)&&!!window.MeshoptDecoder&&MeshoptDecoder.supported}catch(e){return false}})();
 const sculptKey=spec=>spec&&SCULPT_KEY[spec.name]||null;
 function sculptLoad(key){if(!key||!sculptOK)return Promise.resolve(null);if(SCULPTS[key])return Promise.resolve(SCULPTS[key]);
- if(!sculptReq[key])sculptReq[key]=MeshoptDecoder.ready.then(()=>fetch("sculpt/"+key+".json")).then(r=>r.ok?r.json():null).then(j=>{if(j)SCULPTS[key]=j;return j}).catch(()=>null);return sculptReq[key]}
+ if(!sculptReq[key])sculptReq[key]=MeshoptDecoder.ready.then(()=>fetch("sculpt/"+key+".json?b="+BUILD)).then(r=>r.ok?r.json():null).then(j=>{if(j)SCULPTS[key]=j;return j}).catch(()=>null);return sculptReq[key]}
 function sculptNode(n){return n?sculptLoad(sculptKey(nodeMon(n))):Promise.resolve(null)}
 /* load with a time limit, so a slow network never stalls the voyage (the old figure is used meanwhile and swapped in later) */
 function sculptReady(n,ms){return Promise.race([sculptNode(n),wait(ms||3500)])}
@@ -5033,9 +5035,9 @@ function duelResult(force){if(!D||!D.done||D.shown)return;const o=D.opp||{};if(!
  $("#dAgain").onclick=async()=>{await duelLeave();R=null;openDuel()};$("#dPort").onclick=async()=>{await duelLeave();toTitle()}}
 $("#tDuel").onclick=()=>{Sound.fx("tap");openDuel()};
 $("#tRank").onclick=()=>{Sound.fx("tap");openRanks()};
-{const v=$("#tVer");if(v)v.textContent="Build 10.1 · "+QBN.toLocaleString()+" questions"}
+{const v=$("#tVer");if(v)v.textContent="Build "+BUILD+" · "+QBN.toLocaleString()+" questions"}
 {const b=$("#tGfx");if(b){const lab=()=>b.textContent="Graphics: "+(GFX==="fast"?"Fast":"Detailed");lab();b.title="Fast is smoother on Chromebooks and phones. Reloads the game.";
- b.onclick=()=>{Sound.fx("tap");try{localStorage.setItem("bioship-gfx",GFX==="fast"?"pretty":"fast")}catch(e){}location.reload()}}}
+ b.onclick=()=>{Sound.fx("tap");try{localStorage.setItem("bioship-gfx2",GFX==="fast"?"pretty":"fast")}catch(e){}location.reload()}}}
 
 /* ============ v8.7 loot illustrations: one drawing per named piece (120) ============ */
 const LOOTART=(()=>{
@@ -5231,7 +5233,8 @@ let TEST=(()=>{let on=false;try{const q=new URLSearchParams(location.search).get
 .tbar button,.tbar select{border-radius:6px;border:1px solid rgba(243,230,198,.3);background:transparent;color:#f3e6c6;padding:6px 9px;font:600 .74rem var(--sans);min-height:32px}
 .tbar #tTog{border:0;color:#ffb8a6;letter-spacing:.06em}
 .tbar .tb-p{display:none;gap:4px}.tbar.open .tb-p{display:flex}
-.tbar select{max-width:46vw;background:#2b1b0b}`;document.head.appendChild(css)}
+.tbar select{max-width:46vw;background:#2b1b0b}
+@media(max-width:700px){.tbar{left:auto;right:calc(8px + env(safe-area-inset-right,0px));bottom:auto;top:calc(112px + env(safe-area-inset-top,0px));opacity:.85}}`;document.head.appendChild(css)}
 function testBar(){let b=$("#tbar");if(!TEST){if(b)b.remove();return}
  if(!b){b=document.createElement("div");b.className="tbar";b.id="tbar";document.body.appendChild(b)}
  const open=b.classList.contains("open");

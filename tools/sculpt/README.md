@@ -12,4 +12,4 @@ node build.mjs talos # or several keys, or "all"
 - `rigs/<key>.json` the skeleton and metadata each creature's animator expects. Keep bone names and positions; the game drives them.
 - `figures/<key>.mjs` one file per creature. `figures/_human.mjs` is a parametric human fitted to the 24-bone titan rig (muscle, belly, girth, head size, one eye).
 
-Re-sculpted so far: Umibōzu, Talos, Polyphemus, Kumbhakarna, Scylla. The other creatures still use the older sculpts; add a figure file to replace one.
+Re-sculpted: all ten bosses (Umibōzu, Talos, Polyphemus, Kumbhakarna, Scylla, Hydra, Leviathan, Kraken, Bull of Heaven; Charybdis is a shader vortex in index.html). `figures/_heads.mjs` is the long-jawed head shared by the many-headed bosses.

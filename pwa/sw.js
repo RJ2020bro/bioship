@@ -21,14 +21,16 @@ self.addEventListener('fetch', (e) => {
   const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (url.origin !== location.origin && !isFont) return;
 
-  if (req.mode === 'navigate') {
-    // Network first so updates land, cache when offline.
+  if (req.mode === 'navigate' || url.pathname.endsWith('.json') || url.pathname.endsWith('.js')) {
+    // Network first (bypassing the HTTP cache) so a new build lands on the first open; cache only for offline.
+    const key = req.mode === 'navigate' ? 'index.html' : req;
     e.respondWith(
-      fetch(req).then((res) => {
+      fetch(req, { cache: 'no-store' }).then((res) => {
+        if (!res.ok) return res;
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put('index.html', copy));
+        caches.open(CACHE).then((c) => c.put(key, copy));
         return res;
-      }).catch(() => caches.match('index.html'))
+      }).catch(() => caches.match(key, { ignoreSearch: true }))
     );
     return;
   }
