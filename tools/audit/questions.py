@@ -23,8 +23,8 @@ for a, d, pos in rows:
     if L[0] > 1.6 * max(L[1:]) and L[0] > 25: issues['correct answer much longer than others'].append(q)
     if re.search(r'\b(all|none) of the above\b', ' '.join(opts), re.I): issues['all/none of the above (breaks with shuffling)'].append(q)
     if re.search(r'\b(always|never)\b', ' '.join(opts[1:]), re.I) and not re.search(r'\b(always|never)\b', c, re.I): issues['absolute words only in wrong answers (gives it away)'].append(q)
-lens = sum(1 for a,_,_ in rows if len(a[1]) == max(len(x) for x in a[1:5]))
-print('correct is longest option in %d of %d (%.0f%%, chance = 25%%)' % (lens, len(rows), 100*lens/len(rows)))
+lens = sum(1 for a,_,_ in rows if len(a[1]) > max(len(x) for x in a[2:5]))
+print('picking the strictly longest option is right %d of %d times (%.0f%%; chance is 25%%)' % (lens, len(rows), 100*lens/len(rows)))
 for k, v in issues.items():
     print('\n##', k, len(v))
     for q in v[:8]: print(' -', q[:110])
