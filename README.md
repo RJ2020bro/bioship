@@ -24,3 +24,7 @@ Each file is a single self-contained HTML page (three.js r149, MIT, is inlined).
 
 ## Credits
 Concept, game design, all 1,225 questions, and coding: Ryan Jian. The rest of the code was written with Claude Code (Anthropic) under my direction; commits pushed by Claude Code appear under the "claude" account.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Third-party parts keep their own terms: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
