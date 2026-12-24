@@ -4052,15 +4052,18 @@ function bossEyeSpots(m){const me=m.meshes&&m.meshes.find(x=>x.material&&x.mater
 function bossGlowEyes(m,boneName,col,k){(m.meshes||[]).forEach(me=>{const x=me.material;if(x&&x.userData.part==="eye"){x.emissive=C3(col);x.emissiveIntensity=2.2+(k||0);x.color.set("#000000");x.roughness=.08;x.needsUpdate=true}})}
 function bossThicken(m,roots,s){roots.forEach(r=>{const b=m.bones[r];if(!b)return;b.scale.setScalar(s);b.traverse(c=>{if(c!==b&&c.isBone){c.userData.rest=c.userData.rest.clone().multiplyScalar(1/s);c.position.copy(c.userData.rest)}})})}
 function bossMist(m,r,col){const g=new T3.Group();for(let k=0;k<7;k++){const sp=new T3.Sprite(new T3.SpriteMaterial({map:cloudTex(40+k),color:C3(col),transparent:true,opacity:.28,depthWrite:false}));const a=k/7*Math.PI*2;sp.position.set(Math.cos(a)*r,.4,Math.sin(a)*r*.7);sp.scale.set(r*1.6,r*.45,1);g.add(sp)}m.root.add(g)}
+/* re-sculpted bosses carry their detail in the mesh: keep the procedural bump fine, and keep skin scattering subtle */
+function bossSoft(m){m.mats.forEach(x=>{const d=x.defines;if(!d)return;if(d.FX_BUMP)d.FX_BUMP=Math.min(+d.FX_BUMP,.01).toFixed(3);if(d.FX_S&&+d.FX_S>8)d.FX_S="8.00";x.needsUpdate=true})}
 const BOSS_ART={
- umibozu(m){const sk=m.mats[0];sk.color.set("#2a3442");sk.roughness=.12;sk.metalness=0;delete sk.defines.FX_SSS;sk.defines.FX_BUMP=".010";sk.envMapIntensity=1.8;sk.needsUpdate=true;
-  bossThicken(m,["head"],1.25);bossGlowEyes(m,"head","#ffe2a0",.32);bossMist(m,5,"#8fa2b4")},
+ umibozu(m){const sk=m.mats[0];sk.roughness=.34;delete sk.defines.FX_SSS;sk.defines.FX_BUMP=".012";sk.envMapIntensity=.8;sk.needsUpdate=true;
+  bossGlowEyes(m,"head","#e8a850",-1.2);m.root.rotation.y=-.6;bossMist(m,5,"#8fa2b4")},
  hydra(m){bossThicken(m,Array.from({length:9},(_,i)=>"n"+i+"0"),1.5);m.mats.forEach(x=>{if(x.defines&&x.defines.FX_S==="9.00"){x.color.multiplyScalar(.7);x.roughness=.34;x.metalness=.18;x.envMapIntensity=1.3;x.needsUpdate=true}});bossGlowEyes(m,"n0h","#ffcf6a",.12)},
- scylla(m){bossThicken(m,Array.from({length:6},(_,i)=>"n"+i+"0"),1.4)},
+ scylla(m){bossSoft(m);m.mats.forEach(x=>{if(x.userData.part==="hide"){x.roughness=.3;x.envMapIntensity=1.1;x.needsUpdate=true}});bossGlowEyes(m,"n0h","#e8c860",-1.5)},
  leviathan(m){bossThicken(m,["n00"],1.25);m.mats.forEach(x=>{if(x.defines&&x.defines.FX_S==="9.00"){x.roughness=.3;x.metalness=.2;x.envMapIntensity=1.4;x.needsUpdate=true}})},
  kraken(m){m.mats.forEach((x,i)=>{if(i<2){x.color.multiplyScalar(.72);x.roughness=.2;x.envMapIntensity=1.4;x.needsUpdate=true}});bossMist(m,7,"#b7a0a8")},
- talos(m){m.mats.forEach((x,i)=>{if(i<2){x.color.set("#ffffff").multiplyScalar(1.05);x.metalness=.85;x.roughness=.32;x.envMapIntensity=1.6;x.needsUpdate=true}});bossGlowEyes(m,"head","#ff9a3a",.05)},
- kumbha(m){m.mats.forEach(x=>{if(x.metalness>=.2){x.metalness=.8;x.roughness=.3;x.envMapIntensity=1.5;x.needsUpdate=true}})},
+ talos(m){bossSoft(m);m.mats.forEach((x,i)=>{if(x.userData.part==="metal"||x.userData.part==="gold"){x.metalness=.65;x.roughness=i==1?.5:.36;x.envMapIntensity=1.2;x.color.multiplyScalar(2.2);x.needsUpdate=true}});bossGlowEyes(m,"head","#ff9a3a",-1)},
+ polyphemus(m){bossSoft(m);bossGlowEyes(m,"head","#ffd890",-1.6)},
+ kumbha(m){bossSoft(m);m.mats.forEach(x=>{if(x.userData.part==="gold"){x.metalness=.9;x.roughness=.28;x.envMapIntensity=1.4;x.color.multiplyScalar(1.4);x.needsUpdate=true}});bossGlowEyes(m,"head","#ffb050",-1.4)},
  bull(m){bossGlowEyes(m,"head","#ff6a3a",.045)}};
 /* v9: which myth figures are sculpted, lazy loading (sculpt/<key>.json), and the monBuild hook */
 const SCULPT_KEY={"Izanami, Queen of Yomi":"izanami","Ao, the island-bearer":"ao","Boreas, the North Wind":"boreas","Ammit, Devourer of Hearts":"ammit","Umibōzu":"umibozu","Zmey Gorynych":"zmey","Circe of Aeaea":"circe",
@@ -4371,7 +4374,7 @@ const sunDir=new T3.Vector3(.4,.3,-1).normalize();
   cloudG.children.forEach(c=>{c.material.color.copy(p.hor.clone().lerp(new T3.Color(1,1,1),p.night?.05:.55).lerp(p.top,p.storm*.6));c.material.opacity=(p.night?.45:.8)*(1+p.storm*.2)})}
  /* ----- builders ----- */
  function setIsle(n){if(isle){scene.remove(isle);disposeTree(isle);isle=null}if(n.type!=="isl")return;isle=bakeIsle(n.isl);isle.position.copy(ISO);scene.add(isle)}
- function setMon(n){if(mon){scene.remove(mon.root);disposeTree(mon.root);mon=null}const sp=nodeMon(n);{const ni=NODES.indexOf(n);if(ni>=0)sculptNode(NODES[ni+1]);const k=sculptKey(sp);if(k&&!SCULPTS[k])sculptNode(n).then(r=>{if(r&&node===n&&mon&&!mon.sculpted&&!st.anim){const rise=mon.rise,vis=mon.root.visible;setMon(n);mon.rise=rise;mon.root.visible=vis}})}mon=monBuild(Object.assign({},sp));mon.spec=sp;mon.big=sp.big;const mm=mon;bakeStatic(mm.root,(t,L)=>mm.update(t,{L,tgt:new T3.Vector3(-11,0,2),hurt:0,all:true,who:0}));addRim(mon.root,mix(sp.glow,"#ffffff",.35),sp.rim!=null?sp.rim:sp.big?.55:.45);mon.root.position.copy(monP);scene.add(mon.root);mon.gone=false;mon.rise=1}
+ function setMon(n){if(mon){scene.remove(mon.root);disposeTree(mon.root);mon=null}const sp=nodeMon(n);{const ni=NODES.indexOf(n);if(ni>=0)sculptNode(NODES[ni+1]);const k=sculptKey(sp);if(k&&!SCULPTS[k])sculptNode(n).then(r=>{if(r&&node===n&&mon&&!mon.sculpted&&!st.anim){const rise=mon.rise,vis=mon.root.visible;setMon(n);mon.rise=rise;mon.root.visible=vis}})}mon=monBuild(Object.assign({},sp));mon.spec=sp;mon.big=sp.big;const mm=mon;bakeStatic(mm.root,(t,L)=>mm.update(t,{L,tgt:new T3.Vector3(-11,0,2),hurt:0,all:true,who:0}));addRim(mon.root,mix(sp.glow,"#ffffff",.35),(sp.rim!=null?sp.rim:sp.big?.55:.45)*(FX_ON&&mon.sculpted?.4:1));mon.root.position.copy(monP);scene.add(mon.root);mon.gone=false;mon.rise=1}
  function bakeIsle(I){const g=isleBuild(I);const a=g.userData.anim;return bakeStatic(g,t=>a.forEach(f=>f(t)))}
  function setShip(s){if(ship){scene.remove(ship);disposeTree(ship)}shipSpec=s;ship=shipBuild(s);const sr=ship;bakeStatic(sr,t=>shipTick(sr,t));addRim(sr,"#cfe4ec",.22);ship.scale.setScalar(.95);scene.add(ship)}
  /* ----- monster driving ----- */
@@ -5030,7 +5033,7 @@ function duelResult(force){if(!D||!D.done||D.shown)return;const o=D.opp||{};if(!
  $("#dAgain").onclick=async()=>{await duelLeave();R=null;openDuel()};$("#dPort").onclick=async()=>{await duelLeave();toTitle()}}
 $("#tDuel").onclick=()=>{Sound.fx("tap");openDuel()};
 $("#tRank").onclick=()=>{Sound.fx("tap");openRanks()};
-{const v=$("#tVer");if(v)v.textContent="Build 10.0 · "+QBN.toLocaleString()+" questions"}
+{const v=$("#tVer");if(v)v.textContent="Build 10.1 · "+QBN.toLocaleString()+" questions"}
 {const b=$("#tGfx");if(b){const lab=()=>b.textContent="Graphics: "+(GFX==="fast"?"Fast":"Detailed");lab();b.title="Fast is smoother on Chromebooks and phones. Reloads the game.";
  b.onclick=()=>{Sound.fx("tap");try{localStorage.setItem("bioship-gfx",GFX==="fast"?"pretty":"fast")}catch(e){}location.reload()}}}
 
