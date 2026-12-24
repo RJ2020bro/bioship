@@ -14,3 +14,4 @@ android/app/src/main/assets/public/
 *.jks
 *.p12
 *.mobileprovision
+question-audit.json
