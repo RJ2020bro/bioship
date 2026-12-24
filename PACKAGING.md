@@ -65,12 +65,23 @@ After any change to `index.html`, run `npm run cap:sync` (mobile) or `npm run bu
 ### Steam ($100 per game, refundable after $1,000 in sales)
 1. Sign up at https://partner.steamgames.com, pay the Steam Direct fee, complete tax and bank forms (30-day wait before the first release).
 2. Put your real App ID in `steam/steam_appid.txt` (it ships as `480`, Valve's Spacewar test app, so steamworks works in development). Fill the depot IDs into `steam/*.vdf`.
-3. Build on each OS (or run the **Desktop builds** workflow in GitHub Actions and download the artifacts): `npm run dist:steam` → `dist/win-unpacked`, `dist/mac`, `dist/linux-unpacked`.
+3. Build on each OS (or run the **Desktop builds** workflow in GitHub Actions and download the artifacts): `npm run dist:steam` → `dist/win-unpacked`, `dist/mac-arm64` (Apple Silicon; the workflow's macos-latest runner is arm64, so `steam/depot_mac.vdf` points there; an Intel Mac build comes out as `dist/mac`), `dist/linux-unpacked`.
 4. Upload with SteamCMD: `steamcmd +login <builder account> +run_app_build ../steam/app_build.vdf +quit`.
 5. Launch option in Steamworks: Windows `BioShip.exe`, macOS `BioShip.app`, Linux `bioship`.
 6. Store page assets: header capsule 920×430, small capsule 462×174, main capsule 1232×706, vertical capsule 748×896, library assets (600×900, 3840×1240 hero, logo), 5+ screenshots at 1920×1080, a trailer is strongly recommended. Store page and build both need Valve review (2–5 business days each). The "Coming Soon" page must be live 2 weeks before release.
 7. macOS builds outside Steam need an Apple Developer ID to sign/notarize; inside Steam unsigned is OK but Gatekeeper may still warn. Windows code signing is optional for Steam.
-8. Achievements: create them in Steamworks, then the game can call `window.bioshipDesktop?.steam.unlock('ACH_ID')`. Nothing calls it yet; that's a small addition to the game later.
+8. Achievements: create these API names in Steamworks (Stats & Achievements), with icons. The game already unlocks them on the desktop build:
+   - `ACH_FIRST_LANDFALL` first stop cleared
+   - `ACH_FIRST_BOSS` first boss beaten
+   - `ACH_PERFECT_STOP` a stop with no misses (3 stars)
+   - `ACH_ALL_BOSSES` every boss beaten
+   - `ACH_VOYAGE_COMPLETE` the last stop cleared
+   - `ACH_HARD_VOYAGE` the last stop cleared on Hard
+9. Cloud saves: use Steam Auto-Cloud (no code). Steamworks → Cloud → set a byte quota (1 MB is plenty) and add root overrides for the Electron save folder, which holds localStorage:
+   - Windows: root `WinAppDataRoaming`, path `BioShip/Local Storage/leveldb`, pattern `*`
+   - macOS: root `MacAppSupport`, path `BioShip/Local Storage/leveldb`, pattern `*`
+   - Linux: root `LinuxXdgConfigHome`, path `BioShip/Local Storage/leveldb`, pattern `*`
+   Test by playing on one PC, then launching on another signed into the same account.
 
 ### Everyone needs
 - A privacy policy URL (a simple page in this repo works).

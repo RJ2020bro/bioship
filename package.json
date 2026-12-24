@@ -6,7 +6,7 @@
   "private": true,
   "main": "electron/main.cjs",
   "author": "RJ2020bro",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=22"
   },
