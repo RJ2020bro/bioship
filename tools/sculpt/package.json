@@ -1,0 +1,2 @@
+{ "name": "bioship-sculpt", "private": true, "type": "module", "description": "Offline SDF sculpting tool for BioShip creatures: SDF -> surface nets -> baked AO -> skin weights -> meshopt -> sculpt/<key>.json",
+  "scripts": { "build": "node build.mjs" }, "dependencies": { "meshoptimizer": "0.22.0" } }
