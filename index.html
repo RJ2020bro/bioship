@@ -4797,6 +4797,8 @@ const CHARM_NAME={lens:"Lens",nacre:"Nacre",tide:"Slack tide"};
 function overlay(html){$("#overIn").innerHTML=html;const o=$("#over");clearTimeout(closeOver.t);o.classList.remove("out");o.classList.add("on");o.scrollTop=0;fillIcons(o)}
 function closeOver(){const o=$("#over");if(!o.classList.contains("on"))return;o.classList.remove("on");o.classList.add("out");clearTimeout(closeOver.t);closeOver.t=setTimeout(()=>o.classList.remove("out"),360)}
 const starRow=n=>`<div class="starrow">${[0,1,2].map(k=>`<i class="${k<n?"":"off"}">${ICON.star}</i>`).join("")}</div>`;
+// Steam achievements (desktop build only; ids must match the ones made in Steamworks, see PACKAGING.md)
+function achieve(id){try{const got=store.get("ach",{});if(got[id])return;got[id]=1;store.set("ach",got);window.bioshipDesktop&&window.bioshipDesktop.steam.unlock(id)}catch(e){}}
 async function win(){
  busy=true;const i=R.i,n=R.n,stars=R.miss===0?3:R.miss===1?2:1,prevShip=currentShip();cancelAnimationFrame(timerRaf);
  setCine(true);$(".hud").classList.add("off");await Scene.defeat();Sound.fx("land");await wait(500);
@@ -4804,6 +4806,10 @@ async function win(){
  const got=grantCharms(n.type==="boss"?2:1);
  let newShip=null;if(n.type==="isl"&&!P.ships.includes(n.isl.ship.id)){P.ships.push(n.isl.ship.id);newShip=n.isl.ship}
  save();busy=false;
+ {const bosses=NODES.map((x,k)=>x.type==="boss"?k:-1).filter(k=>k>=0);
+  achieve("ACH_FIRST_LANDFALL");if(n.type==="boss")achieve("ACH_FIRST_BOSS");if(stars===3)achieve("ACH_PERFECT_STOP");
+  if(bosses.every(k=>(P.stars[k]||0)>0))achieve("ACH_ALL_BOSSES");if(i===NODES.length-1)achieve("ACH_VOYAGE_COMPLETE");
+  if(curDiff().need>0&&i===NODES.length-1)achieve("ACH_HARD_VOYAGE")}
  const rew=got.length?`<p class="rw-charm">Charm found: ${[...new Set(got)].map(c=>{const k=got.filter(x=>x===c).length;return `<b>${CHARM_NAME[c]}</b>${k>1?` ×${k}`:""}`}).join(" and ")}</p>`:`<p class="rw-charm">Your charm hold is full.</p>`;
  const end=i===NODES.length-1;
  if(n.type==="isl"){const I=n.isl,S=I.ship,T=I.tr;
