@@ -9,13 +9,13 @@
 <script src="net.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..800;1,400..800&family=Alegreya+Sans:wght@400;500;700&family=Alegreya+SC:wght@500;700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <style>
 :root{
  --ink:#071319;--deep:#0b1d25;--panel:#0e232c;--panel-2:#12303a;--line:#1e434d;--line-2:#2a5a64;
  --bone:#ede4cf;--bone-2:#c9bfa6;--muted:#8aa5a6;--dim:#5f7b7e;
  --glow:#8ff5cf;--glow-2:#4fd6b0;--amber:#e8b04f;--coral:#ff7a5c;--ok:#8ff5cf;
- --serif:"Fraunces",Georgia,"Times New Roman",serif;--sans:"IBM Plex Sans",system-ui,-apple-system,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+ --serif:"Alegreya",Georgia,"Times New Roman",serif;--sans:"Alegreya Sans",system-ui,-apple-system,sans-serif;--mono:"Alegreya SC",Georgia,serif;
  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -698,6 +698,27 @@ body .logo .t-swash{color:var(--ink-m)}
 .over .route .node.locked{background:transparent;border-color:rgba(60,40,16,.4);color:#6a5032}
 .ledger li{grid-template-columns:44px 6.4em 1fr auto;align-items:center}.over .loot.sm svg{width:40px;height:40px}.lg-i{width:40px;height:40px;display:block}.lg-i svg{width:100%;height:100%}.ledger li.lock .lg-i{border:1px dashed rgba(60,40,16,.35);border-radius:50%;width:34px;height:34px;margin:3px}
 @media(max-width:420px){.ledger li{grid-template-columns:36px 5.2em 1fr auto;gap:8px}.lg-i{width:34px;height:34px}.lg-n{font-size:1rem}}
+
+/* 10.8 title and type pass: one clear action, fewer buttons, larger reading text, inscription caps for labels */
+#titleUI .t-in{max-width:440px;width:min(440px,92vw);box-sizing:border-box}
+#titleUI .t-sub{font:400 1.12rem/1.45 var(--serif);font-style:normal;margin:6px 0 10px}
+#titleUI .t-next{font-size:.82rem;letter-spacing:.06em}
+#titleUI .t-row{display:block;margin:6px 0 0}
+#titleUI #tGo{display:block;width:100%;font-size:1.12rem;padding:16px 18px;letter-spacing:.08em}
+#titleUI .t-row2{display:flex;gap:8px;margin-top:10px;flex-wrap:nowrap}
+#titleUI .t-row2 .btn{flex:1 1 0;justify-content:center;padding:0 6px;font-size:.95rem;height:44px;min-height:0;white-space:nowrap;border-radius:999px;gap:6px}
+#titleUI .t-row2 .iconbtn{flex:0 0 44px;height:44px}
+#titleUI .t-more{margin-top:12px;font:400 .95rem var(--serif);color:#5a4226}
+#titleUI .t-more summary{cursor:pointer;list-style:none;padding:6px 0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(60,40,16,.35)}
+#titleUI .t-more summary::-webkit-details-marker{display:none}
+#titleUI .t-more[open] summary{margin-bottom:8px}
+#titleUI .t-more .btn{margin-top:4px}
+#titleUI .t-ver{font-size:.74rem;letter-spacing:.08em}
+.mono{letter-spacing:.06em}
+#qText{font-family:var(--serif);font-size:clamp(1.12rem,4.6vw,1.3rem);line-height:1.4}
+.opts button,.opt{font-family:var(--sans);font-size:1.04rem}
+.hud-title .mono{font-size:.8rem;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw;display:block}
+@media(max-height:720px){#titleUI #tGo{padding:13px 16px}#titleUI .t-sub{font-size:1rem}}
 </style>
 </head>
 <body>
@@ -731,9 +752,9 @@ body .logo .t-swash{color:var(--ink-m)}
     <p class="t-sub">Sail the islands of myth. Answer biology to beat each monster and claim its treasure.</p>
     <p class="t-next mono" id="tNext"></p>
     <div class="t-mode" id="tDiff"></div>
-    <div class="t-mode" id="tMode"></div>
-    <div class="t-row"><button class="btn" id="tGo">Begin the voyage</button><button class="btn ghost" id="tLog"><span class="ico" data-i="book"></span>Logbook</button><button class="iconbtn sndBtn" aria-label="Toggle sound"><span class="ico sndIco"></span></button><button class="t-reset" id="tReset" hidden>Reset progress</button></div>
-    <div class="t-row2"><button class="btn ghost sm" id="tDuel">1v1 duel</button><button class="btn ghost sm" id="tRank">Leaderboard</button><button class="btn ghost sm" id="tSet">Settings</button></div>
+    <div class="t-row"><button class="btn" id="tGo">Begin the voyage</button></div>
+    <div class="t-row2"><button class="btn ghost sm" id="tLog"><span class="ico" data-i="book"></span>Logbook</button><button class="btn ghost sm" id="tDuel">1v1 duel</button><button class="btn ghost sm" id="tSet">Settings</button><button class="iconbtn sndBtn" aria-label="Toggle sound"><span class="ico sndIco"></span></button></div>
+    <details class="t-more"><summary>Hardcore, ranked and leaderboard</summary><div class="t-mode" id="tMode"></div><button class="btn ghost sm" id="tRank">Leaderboard</button><button class="t-reset" id="tReset" hidden>Reset progress</button></details>
     <p class="mono t-ver"><span id="tVer"></span> · <a href="privacy.html" target="_blank" rel="noopener" style="color:inherit">Privacy</a></p>
    </div>
   </div>
@@ -3199,10 +3220,10 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const BUILD="10.7";
+const BUILD="10.8";
 /* the saved choice key changed in 10.2: older builds saved "fast" automatically on phones, which hid the new graphics */
 const GFX=(()=>{let v=null;try{v=localStorage.getItem("bioship-gfx2")}catch(e){}if(v==="fast"||v==="pretty")return v;
- const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(ios)return "pretty";
+ const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(ios)return "fast";
  const weak=/CrOS|Android|Mobile/.test(ua)||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;return weak?"fast":"pretty"})();
 if(GFX==="fast"&&T3){const L0=new T3.MeshLambertMaterial(),Base=T3.MeshLambertMaterial;
  T3.MeshStandardMaterial=class extends Base{constructor(p){const q={};if(p)for(const k in p)if(L0[k]!==undefined)q[k]=p[k];super(q)}}}
@@ -3259,7 +3280,7 @@ function bakeStatic(root,tick){
 /* phones and tablets have tile GPUs that handle more pixels than Chromebooks; Chromebooks keep the low start */
 const MOBILE_GPU=(/iPhone|iPad|Android.*Mobile/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&!/CrOS/.test(navigator.userAgent);
 const Quality={dpr:1,cap:1.5,acc:0,n:0,lock:0,set(R3,v){this.dpr=clamp(v,.5,this.cap);R3.setPixelRatio(this.dpr)},
- init(R3){const d=devicePixelRatio||1,big=screen.width*screen.height>2.2e6;const fast=typeof GFX!=="undefined"&&GFX==="fast";this.cap=Math.min(d,MOBILE_GPU?1.5:fast?.85:1.25);this.set(R3,Math.min(d,MOBILE_GPU?1:fast?.7:big?.85:1))},
+ init(R3){const d=devicePixelRatio||1,big=screen.width*screen.height>2.2e6;const fast=typeof GFX!=="undefined"&&GFX==="fast";this.cap=Math.min(d,MOBILE_GPU?(fast?1.6:1.25):fast?.85:1.25);this.set(R3,Math.min(d,MOBILE_GPU?(fast?1.3:1):fast?.7:big?.85:1))},
  step(R3,rdt,onChange){if(rdt>.2)return;this.acc+=rdt;this.n++;if(this.acc<1.2)return;const fps=this.n/this.acc;this.acc=0;this.n=0;if(this.lock>0){this.lock--;return}
   if(fps<34&&this.dpr<=.75&&typeof Post!=="undefined"&&Post.degrade(R3)){this.lock=2;onChange&&onChange();return}
   if(fps<50&&this.dpr>.5){this.set(R3,this.dpr-(fps<32?.2:.1));this.lock=1;onChange&&onChange()}else if(fps>58.5&&this.dpr<this.cap){this.set(R3,this.dpr+.05);this.lock=4;onChange&&onChange()}}};
@@ -5328,7 +5349,7 @@ function testJump(i){if(busy)return;cancelAnimationFrame(timerRaf);closeOver();i
 {const v=$("#tVer");if(v){let n=0,t=0;v.style.cursor="default";v.addEventListener("click",()=>{const now=Date.now();n=now-t<700?n+1:1;t=now;if(n>=5){n=0;try{TEST?localStorage.removeItem("bioship-test"):localStorage.setItem("bioship-test","1")}catch(e){}location.reload()}});if(TEST)v.textContent+=" · beta test mode"}}
 testBar();
 /* visible title-screen switch for the beta (no URL flag needed) */
-{const row=$(".t-row2");if(row){const b=document.createElement("button");b.className="btn ghost sm";b.id="tBeta";const lab=()=>{b.textContent=TEST?"Beta test: on":"Beta test";b.style.borderColor=TEST?"#ff7a5c":"";b.style.color=TEST?"#ffb8a6":""};lab();
+{const row=$(".t-row2");if(row&&TEST){const b=document.createElement("button");b.className="btn ghost sm";b.id="tBeta";const lab=()=>{b.textContent=TEST?"Beta test: on":"Beta test";b.style.borderColor=TEST?"#ff7a5c":"";b.style.color=TEST?"#ffb8a6":""};lab();
  b.onclick=()=>{Sound.fx("tap");TEST=!TEST;try{TEST?localStorage.setItem("bioship-test","1"):localStorage.removeItem("bioship-test")}catch(e){}lab();testBar();const v=$("#tVer");if(v)v.textContent=v.textContent.replace(" · beta test mode","")+(TEST?" · beta test mode":"")};row.appendChild(b)}}
 
 </script>
