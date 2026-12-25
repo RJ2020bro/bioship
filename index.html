@@ -720,6 +720,8 @@ body .logo .t-swash{color:var(--ink-m)}
 .hud-title .mono{font-size:.8rem;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw;display:block}
 @media(max-height:720px){#titleUI #tGo{padding:13px 16px}#titleUI .t-sub{font-size:1rem}}
 /* 10.9 readability pass */
+/* phones: live blur over the moving 3D scene is re-rendered every frame and is a big cost on iPhone; use solid tints instead */
+@media (pointer:coarse){*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.hud .iconbtn,.hullbox{background:rgba(7,19,25,.82)}.veil{background:rgba(3,10,14,.8)}}
 .toast{bottom:auto;top:calc(118px + var(--safe-t));transform:translateX(-50%) translateY(-12px);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:.95rem}.toast.on{transform:translateX(-50%)}
 @media (pointer:coarse){.kbd-only{display:none}}
 .over .set-note{font-style:normal;font-size:.95rem;color:#4a3418;margin:8px 0 4px}
@@ -3237,7 +3239,7 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const BUILD="11.1";
+const BUILD="11.2";
 /* the saved choice key changed in 10.2: older builds saved "fast" automatically on phones, which hid the new graphics */
 const GFX=(()=>{let v=null;try{v=localStorage.getItem("bioship-gfx2")}catch(e){}if(v==="fast"||v==="pretty")return v;
  const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(ios)return "fast";
@@ -3297,7 +3299,7 @@ function bakeStatic(root,tick){
 /* phones and tablets have tile GPUs that handle more pixels than Chromebooks; Chromebooks keep the low start */
 const MOBILE_GPU=(/iPhone|iPad|Android.*Mobile/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&!/CrOS/.test(navigator.userAgent);
 const Quality={dpr:1,cap:1.5,acc:0,n:0,lock:0,set(R3,v){this.R=R3;this.dpr=clamp(v,MOBILE_GPU?.85:.5,this.cap);R3.setPixelRatio(this.dpr)},
- init(R3){const d=devicePixelRatio||1,big=screen.width*screen.height>2.2e6;const fast=typeof GFX!=="undefined"&&GFX==="fast";this.cap=Math.min(d,MOBILE_GPU?(fast?2:1.25):fast?.85:1.25);this.set(R3,Math.min(d,MOBILE_GPU?(fast?1.5:1):fast?.7:big?.85:1))},
+ init(R3){const d=devicePixelRatio||1,big=screen.width*screen.height>2.2e6;const fast=typeof GFX!=="undefined"&&GFX==="fast";this.cap=Math.min(d,MOBILE_GPU?(fast?1.5:1.25):fast?.85:1.25);this.set(R3,Math.min(d,MOBILE_GPU?(fast?1.2:1):fast?.7:big?.85:1))},
  step(R3,rdt,onChange){if(rdt>.2)return;this.acc+=rdt;this.n++;if(this.acc<1.2)return;const fps=this.n/this.acc;this.acc=0;this.n=0;if(this.lock>0){this.lock--;return}
   if(fps<34&&this.dpr<=(MOBILE_GPU?.9:.75)&&typeof Post!=="undefined"&&Post.degrade(R3)){this.lock=2;onChange&&onChange();return}
   if(fps<50&&this.dpr>.5){this.set(R3,this.dpr-(fps<32?.2:.1));this.lock=1;onChange&&onChange()}else if(fps>58.5&&this.dpr<this.cap){this.set(R3,this.dpr+.05);this.lock=4;onChange&&onChange()}}};
