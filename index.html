@@ -9,7 +9,7 @@
 <script src="net.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..800;1,400..800&family=Alegreya+Sans:wght@400;500;700&family=Alegreya+SC:wght@500;700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..800;1,400..800&family=Alegreya+Sans:wght@400;500;700&family=Alegreya+SC:wght@500;700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Uncial+Antiqua&display=swap" rel="stylesheet">
 <style>
 :root{
  --ink:#071319;--deep:#0b1d25;--panel:#0e232c;--panel-2:#12303a;--line:#1e434d;--line-2:#2a5a64;
@@ -719,6 +719,14 @@ body .logo .t-swash{color:var(--ink-m)}
 .opts button,.opt{font-family:var(--sans);font-size:1.04rem}
 .hud-title .mono{font-size:.8rem;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw;display:block}
 @media(max-height:720px){#titleUI #tGo{padding:13px 16px}#titleUI .t-sub{font-size:1rem}}
+/* 11.3 identity: an uncial display face for the wordmark, headings and buttons. Uncials are the letters of early
+   medieval sea-going manuscripts (the Book of Kells era); it gives BioShip a voice of its own, closer to the hand-made
+   lettering of Sea of Thieves and Hades than to stock fantasy serifs. Body text stays Alegreya for reading. */
+:root{--unc:"Uncial Antiqua","IM Fell English",Georgia,serif}
+body .logo .t-mark{font-family:var(--unc);letter-spacing:.01em;font-size:clamp(2.6rem,min(9vw,11vh),5.4rem)}
+.over h1{font-family:var(--unc);letter-spacing:0;font-size:clamp(1.9rem,7vw,2.7rem);line-height:1.12}
+.btn,#tGo,#bootGo{font-family:var(--unc)!important;letter-spacing:.03em;font-variant:normal;text-transform:none}
+.btn.ghost,.btn.sm{font-family:var(--fell);letter-spacing:.06em}
 /* 10.9 readability pass */
 /* phones: live blur over the moving 3D scene is re-rendered every frame and is a big cost on iPhone; use solid tints instead */
 @media (pointer:coarse){*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.hud .iconbtn,.hullbox{background:rgba(7,19,25,.82)}.veil{background:rgba(3,10,14,.8)}}
@@ -3148,6 +3156,13 @@ const MOODS={
 };
 const Sound=(()=>{
  let ctx=null,master,music,sfx,rev,on=store.get("sound",true),mood=MOODS.map,next=0,step=0,mel=7,croot=0,timer=null;
+ /* music: recorded tracks by real composers, public domain (CC0) via FreePD; see CREDITS.md. Two decks cross-fade. */
+ const TRACK={map:"music/bio-sea.mp3",isl:"music/bio-island.mp3",boss:"music/bio-boss.mp3"};let decks=[],cur=null,curKey="",want="map";
+ function deck(){const el=new Audio();el.loop=true;el.preload="none";el.setAttribute("playsinline","");const d={el,g:null};try{const src=ctx.createMediaElementSource(el);d.g=ctx.createGain();d.g.gain.value=0;src.connect(d.g);d.g.connect(music)}catch(e){}return d}
+ function track(key){if(!ctx||!decks.length||key===curKey)return;const t=ctx.currentTime,old=cur,nx=decks[0]===old?decks[1]:decks[0];curKey=key;cur=nx;
+  if(nx.el.src.indexOf(TRACK[key])<0)nx.el.src=TRACK[key]+"?b="+BUILD;const p=nx.el.play();if(p&&p.catch)p.catch(()=>{});
+  if(nx.g){nx.g.gain.cancelScheduledValues(t);nx.g.gain.setValueAtTime(nx.g.gain.value,t);nx.g.gain.linearRampToValueAtTime(1,t+2.5)}
+  if(old&&old.g){old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+2.5);setTimeout(()=>{if(cur!==old)old.el.pause()},2700)}}
  const mtof=m=>440*Math.pow(2,(m-69)/12);
  const note=(d,o=0)=>{const s=mood.scale,n=s.length,oc=Math.floor(d/n);return mood.root+s[((d%n)+n)%n]+12*(oc+o)};
  function init(){
@@ -3161,7 +3176,7 @@ const Sound=(()=>{
   const cv=ctx.createConvolver(),r=ctx.sampleRate,len=r*3.4|0,b=ctx.createBuffer(2,len,r);
   for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.8)}
   cv.buffer=b;rev=ctx.createGain();const ro=ctx.createGain();ro.gain.value=.42;rev.connect(cv);cv.connect(ro);ro.connect(master);
-  ocean();next=ctx.currentTime+.15;timer=setInterval(tick,90);
+  ocean();decks=[deck(),deck()];if(want)S.mood(want,1);
   if(ctx.state!=="running")ctx.resume();
  }
  function ocean(){
@@ -3204,7 +3219,7 @@ const Sound=(()=>{
   init,
   get on(){return on},
   toggle(){on=!on;store.set("sound",on);if(ctx)master.gain.setTargetAtTime(on?1:0,ctx.currentTime,.08);return on},
-  mood(name){const m=MOODS[name]||MOODS.map;if(m===mood)return;mood=m;mel=7},
+  mood(name,force){const m=MOODS[name]||MOODS.map;want=name;track(name==='boss'?'boss':name==='map'||name==='sail'?'map':'isl');if(m===mood&&!force)return;mood=m;mel=7},
   fx(kind){if(!ctx||!on)return;const t=ctx.currentTime+.01,r=n=>mtof(note(croot+n,2));
    switch(kind){
     case "tap":pluck(r(4),t,{gain:.04,dec:.25,bus:sfx,wet:.2,type:"sine"});break;
@@ -3239,7 +3254,7 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const BUILD="11.2";
+const BUILD="11.3";
 /* the saved choice key changed in 10.2: older builds saved "fast" automatically on phones, which hid the new graphics */
 const GFX=(()=>{let v=null;try{v=localStorage.getItem("bioship-gfx2")}catch(e){}if(v==="fast"||v==="pretty")return v;
  const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(ios)return "fast";
