@@ -720,6 +720,7 @@ body .logo .t-swash{color:var(--ink-m)}
 .hud-title .mono{font-size:.8rem;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw;display:block}
 @media(max-height:720px){#titleUI #tGo{padding:13px 16px}#titleUI .t-sub{font-size:1rem}}
 /* 10.9 readability pass */
+.t-days{display:flex;align-items:center;gap:7px;font:400 .95rem/1.35 var(--sans);color:#4a3418;margin:2px 0 10px}.t-days svg{width:18px;height:18px;flex:0 0 18px;color:#9a2a1a}.t-days b{color:#2b1b0b}
 #overIn .tut-p{font-style:normal;font-size:1.12rem;line-height:1.55;color:#2b1b0b;max-width:30em;margin-left:auto;margin-right:auto}
 #overIn .tut-k{font-size:.8rem;color:#6e3a1a}
 @media (max-width:640px){#bootLogo{top:22%}
@@ -763,6 +764,7 @@ body .logo .t-swash{color:var(--ink-m)}
     <div class="logo" id="tLogo"></div>
     <p class="t-sub">Sail the islands of myth. Answer biology to beat each monster and claim its treasure.</p>
     <p class="t-next mono" id="tNext"></p>
+    <p class="t-days" id="tDays"></p>
     <div class="t-mode" id="tDiff"></div>
     <div class="t-row"><button class="btn" id="tGo">Begin the voyage</button></div>
     <div class="t-row2"><button class="btn ghost sm" id="tLog"><span class="ico" data-i="book"></span>Logbook</button><button class="btn ghost sm" id="tDuel">1v1 duel</button><button class="btn ghost sm" id="tSet">Settings</button><button class="iconbtn sndBtn" aria-label="Toggle sound"><span class="ico sndIco"></span></button></div>
@@ -3232,7 +3234,7 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const BUILD="10.9";
+const BUILD="11.0";
 /* the saved choice key changed in 10.2: older builds saved "fast" automatically on phones, which hid the new graphics */
 const GFX=(()=>{let v=null;try{v=localStorage.getItem("bioship-gfx2")}catch(e){}if(v==="fast"||v==="pretty")return v;
  const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(ios)return "fast";
@@ -3291,10 +3293,10 @@ function bakeStatic(root,tick){
 /* adaptive resolution: keeps the frame rate up by trading pixels, never features */
 /* phones and tablets have tile GPUs that handle more pixels than Chromebooks; Chromebooks keep the low start */
 const MOBILE_GPU=(/iPhone|iPad|Android.*Mobile/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&!/CrOS/.test(navigator.userAgent);
-const Quality={dpr:1,cap:1.5,acc:0,n:0,lock:0,set(R3,v){this.dpr=clamp(v,.5,this.cap);R3.setPixelRatio(this.dpr)},
- init(R3){const d=devicePixelRatio||1,big=screen.width*screen.height>2.2e6;const fast=typeof GFX!=="undefined"&&GFX==="fast";this.cap=Math.min(d,MOBILE_GPU?(fast?1.6:1.25):fast?.85:1.25);this.set(R3,Math.min(d,MOBILE_GPU?(fast?1.3:1):fast?.7:big?.85:1))},
+const Quality={dpr:1,cap:1.5,acc:0,n:0,lock:0,set(R3,v){this.R=R3;this.dpr=clamp(v,MOBILE_GPU?.85:.5,this.cap);R3.setPixelRatio(this.dpr)},
+ init(R3){const d=devicePixelRatio||1,big=screen.width*screen.height>2.2e6;const fast=typeof GFX!=="undefined"&&GFX==="fast";this.cap=Math.min(d,MOBILE_GPU?(fast?2:1.25):fast?.85:1.25);this.set(R3,Math.min(d,MOBILE_GPU?(fast?1.5:1):fast?.7:big?.85:1))},
  step(R3,rdt,onChange){if(rdt>.2)return;this.acc+=rdt;this.n++;if(this.acc<1.2)return;const fps=this.n/this.acc;this.acc=0;this.n=0;if(this.lock>0){this.lock--;return}
-  if(fps<34&&this.dpr<=.75&&typeof Post!=="undefined"&&Post.degrade(R3)){this.lock=2;onChange&&onChange();return}
+  if(fps<34&&this.dpr<=(MOBILE_GPU?.9:.75)&&typeof Post!=="undefined"&&Post.degrade(R3)){this.lock=2;onChange&&onChange();return}
   if(fps<50&&this.dpr>.5){this.set(R3,this.dpr-(fps<32?.2:.1));this.lock=1;onChange&&onChange()}else if(fps>58.5&&this.dpr<this.cap){this.set(R3,this.dpr+.05);this.lock=4;onChange&&onChange()}}};
 /* rim light: lifts silhouettes off the dark water so creatures read clearly */
 function addRim(root,col,amt){const seen=new Set();root.traverse(o=>{const m=o.material;if(!m||Array.isArray(m)||seen.has(m)||!m.isMeshStandardMaterial)return;seen.add(m);
@@ -4608,7 +4610,7 @@ function loadSave(){
  const d=fresh(),s=store.get("save",null);if(!s||typeof s!=="object")return d;
  const ch=s.charms||{};
  return{unlocked:clamp(+s.unlocked||0,0,NODES.length),stars:s.stars&&typeof s.stars=="object"?s.stars:{},ships:Array.isArray(s.ships)?s.ships:[],treasures:Array.isArray(s.treasures)?s.treasures:[],
-  charms:{lens:clamp(+ch.lens||0,0,CAP),nacre:clamp(+ch.nacre||0,0,CAP),tide:clamp(+ch.tide||0,0,CAP)},seen:s.seen&&typeof s.seen=="object"?s.seen:{},stats:s.stats&&typeof s.stats=="object"?s.stats:{},missed:Array.isArray(s.missed)?s.missed.slice(-80):[],best:+s.best||0,mode:["hardcore","ranked"].includes(s.mode)?s.mode:"normal",loot:s.loot&&typeof s.loot=="object"?s.loot:{},rank:s.rank&&typeof s.rank=="object"?s.rank:{t:0},deckV:+s.deckV||0,deck:s.deck&&typeof s.deck=="object"?s.deck:{},diff:["easy","medium","hard"].includes(s.diff)?s.diff:"medium"};
+  charms:{lens:clamp(+ch.lens||0,0,CAP),nacre:clamp(+ch.nacre||0,0,CAP),tide:clamp(+ch.tide||0,0,CAP)},seen:s.seen&&typeof s.seen=="object"?s.seen:{},stats:s.stats&&typeof s.stats=="object"?s.stats:{},missed:Array.isArray(s.missed)?s.missed.slice(-80):[],best:+s.best||0,days:s.days&&typeof s.days=="object"?{last:String(s.days.last||""),n:+s.days.n||0}:{last:"",n:0},mode:["hardcore","ranked"].includes(s.mode)?s.mode:"normal",loot:s.loot&&typeof s.loot=="object"?s.loot:{},rank:s.rank&&typeof s.rank=="object"?s.rank:{t:0},deckV:+s.deckV||0,deck:s.deck&&typeof s.deck=="object"?s.deck:{},diff:["easy","medium","hard"].includes(s.diff)?s.diff:"medium"};
 }
 let P=loadSave();
 const save=()=>store.set("save",P);
@@ -4703,7 +4705,7 @@ function toTitle(){
  const tl=$("#tLogo");if(!tl.firstChild)tl.innerHTML=logoHTML().replace('id="inkw"','id="inkw2"').replace("url(#inkw)","url(#inkw2)");
  if(typeof D!=="undefined"&&D)duelLeave();R=null;closeOver();show("play");setCine(true);
  const i=curIndex(),n=NODES[i],done=P.unlocked>=NODES.length;Scene.set(n);Sound.mood("map");
- $("#tNext").innerHTML=done?`Voyage complete · ${P.treasures.length} of ${ISL.length} treasures`:P.unlocked===0?`Your voyage begins at <b>${esc(nodeName(n))}</b>`:`Next: ${n.type==="boss"?"Boss":"Island "+n.num} · <b>${esc(nodeName(n))}</b>`;
+ daysUI();$("#tNext").innerHTML=done?`Voyage complete · ${P.treasures.length} of ${ISL.length} treasures`:P.unlocked===0?`Your voyage begins at <b>${esc(nodeName(n))}</b>`:`Next: ${n.type==="boss"?"Boss":"Island "+n.num} · <b>${esc(nodeName(n))}</b>`;
  $("#tGo").textContent=done?"Sail again from the start":P.unlocked===0?"Begin the voyage":"Continue the voyage";
  modeUI();Scene.mode("title");titleUI(true);
 }
@@ -4800,8 +4802,8 @@ function answer(k){
  if(P.mode==="ranked"){rankAdd(Math.max(0,R.limit-Math.max(0,(R.tEnd-performance.now())/1000))+(ok?0:10))}
  const st=P.stats[q.t]=P.stats[q.t]||[0,0];st[0]++;if(ok)st[1]++;
  const mid=q.t+":"+q.k;P.missed=P.missed.filter(m=>m!==mid);if(!ok){P.missed.push(mid);(R.newMiss||(R.newMiss=new Set())).add(mid)}
- let windMsg="";
- if(ok){streak++;buzz(18);if(streak>P.best)P.best=streak;if(streak%3===0){const g=grantCharms(1);windMsg=g.length?`Fair wind ×${streak}: +1 ${CHARM_NAME[g[0]]}.`:`Fair wind ×${streak}.`;Sound.fx("charm")}}
+ let windMsg="";{const dm=dayTick();if(dm){windMsg=dm;Sound.fx("charm")}}
+ if(ok){streak++;buzz(18);if(streak>P.best)P.best=streak;if(streak%3===0){const g=grantCharms(1);windMsg=(windMsg?windMsg+" ":"")+(g.length?`Fair wind ×${streak}: +1 ${CHARM_NAME[g[0]]}.`:`Fair wind ×${streak}.`);Sound.fx("charm")};}
  else streak=0;
  save();windChip();if(windMsg)setTimeout(()=>toast(windMsg),500);
  const last=R.hull<=0?"Abandon ship":R.hits>=R.need?(R.boss?"Finish it":"Make landfall"):"Next question";
@@ -4825,6 +4827,11 @@ function useCharm(c){
  P.charms[c]--;save();Sound.fx("charm");hud();
 }
 $$(".charm").forEach(b=>b.onclick=()=>useCharm(b.dataset.c));
+/* daily voyage streak: answer one question a day to keep it; each new day gives a charm */
+function dayKey(d){d=d||new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function dayTick(){const t=dayKey(),y=dayKey(new Date(Date.now()-864e5));P.days=P.days||{last:"",n:0};if(P.days.last===t)return null;P.days.n=P.days.last===y?P.days.n+1:1;P.days.last=t;save();const g=grantCharms(1);return `Day ${P.days.n} of your voyage streak${g.length?`: +1 ${CHARM_NAME[g[0]]}`:""}.`}
+function daysUI(){const el=$("#tDays");if(!el)return;const D=P.days||{last:"",n:0},t=dayKey(),y=dayKey(new Date(Date.now()-864e5)),alive=D.last===t||D.last===y,n=alive?D.n:0;
+ el.innerHTML=n?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15c3 0 3-2 6-2s3 2 6 2 3-2 6-2M2 19c3 0 3-2 6-2s3 2 6 2 3-2 6-2M12 3v6M7.5 5.5l2 2M16.5 5.5l-2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><b>${n}-day streak</b> · ${D.last===t?"today's tide is done":"answer one question today to keep it"}`:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15c3 0 3-2 6-2s3 2 6 2 3-2 6-2M2 19c3 0 3-2 6-2s3 2 6 2 3-2 6-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Answer one question a day to start a streak`}
 function grantCharms(n){const got=[];for(let i=0;i<n;i++){const open=["lens","nacre","tide"].filter(c=>P.charms[c]<CAP);if(!open.length)break;const c=open[Math.random()*open.length|0];P.charms[c]++;got.push(c)}return got}
 const CHARM_NAME={lens:"Lens",nacre:"Nacre",tide:"Slack tide"};
 function overlay(html){$("#overIn").innerHTML=html;const o=$("#over");clearTimeout(closeOver.t);o.classList.remove("out");o.classList.add("on");o.scrollTop=0;fillIcons(o)}
