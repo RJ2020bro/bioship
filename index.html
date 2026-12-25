@@ -283,6 +283,7 @@ html.rm *,html.rm *:before,html.rm *:after{animation-duration:.01ms!important;an
  background:linear-gradient(180deg,rgba(9,24,31,.86),rgba(7,19,25,.96) 35%);box-shadow:0 -18px 40px rgba(0,0,0,.35);
  transition:transform .8s cubic-bezier(.6,0,.2,1),opacity .6s;display:block;padding:0 16px calc(16px + var(--safe-b))}
 #play.cine .deck{transform:translateY(105%);opacity:0;pointer-events:none;max-width:none;padding:0 16px calc(16px + var(--safe-b))}
+#play.answered .deck{height:auto;max-height:86dvh}
 #play .timer{border-radius:18px 18px 0 0;overflow:hidden}
 @media(min-width:1000px) and (min-height:560px){
  #play .deck{top:0;bottom:0;left:auto;right:0;height:auto;width:min(520px,40vw);border-top:0;border-left:1px solid rgba(143,245,207,.16);border-radius:0;display:flex;flex-direction:column;justify-content:center;
@@ -3254,7 +3255,7 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const BUILD = "11.4";
+const BUILD = "11.5";
 /* the saved choice key changed in 10.2: older builds saved "fast" automatically on phones, which hid the new graphics */
 const GFX=(()=>{let v=null;try{v=localStorage.getItem("bioship-gfx2")}catch(e){}if(v==="fast"||v==="pretty")return v;
  const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(ios)return "fast";
@@ -4797,7 +4798,7 @@ function nextQ(){
  $$(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.k));
  $("#fbBox").innerHTML="";$("#charms").hidden=false;$("#qWrap").classList.remove("in");void $("#qWrap").offsetWidth;$("#qWrap").classList.add("in");
  R.tEnd=performance.now()+R.limit*1000;R.lastSec=R.limit+1;hud();Scene.approach(0);
- cancelAnimationFrame(timerRaf);timerRaf=requestAnimationFrame(tickTimer);$("#deck").scrollTop=0;
+ cancelAnimationFrame(timerRaf);timerRaf=requestAnimationFrame(tickTimer);$("#play").classList.remove("answered");$("#deck").scrollTop=0;
 }
 function tickTimer(now){
  if(!R||R.done||R.paused||!$("#play").classList.contains("on"))return;
@@ -4830,7 +4831,8 @@ function answer(k){
  $("#charms").hidden=true;
  $("#fbBox").innerHTML=`<div class="fb"><p class="verdict ${cls}">${esc(verdict)}</p>${ok?"":`<p>Answer: <b style="color:var(--bone)">${esc(q.ans)}</b></p>`}<p>${esc(q.exp)}</p><p class="mono src">${esc(TOPIC[q.t].ref)} · USABO area: ${esc(TOPIC[q.t].area)}</p><button class="btn" id="nextBtn">${last}</button></div>`;
  $("#nextBtn").onclick=advance;hud();
- setTimeout(()=>{const n=$("#nextBtn");if(n){n.focus({preventScroll:true});n.scrollIntoView({block:"nearest",behavior:"smooth"})}},60);
+ $("#play").classList.add("answered");
+ setTimeout(()=>{const n=$("#nextBtn"),d=$("#deck");if(n){n.focus({preventScroll:true});if(d.scrollHeight<=d.clientHeight+2)d.scrollTop=0;else n.scrollIntoView({block:"nearest",behavior:"smooth"})}},60);
 }
 async function advance(){
  if(!R||busy)return;Sound.fx("tap");
