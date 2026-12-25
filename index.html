@@ -719,6 +719,18 @@ body .logo .t-swash{color:var(--ink-m)}
 .opts button,.opt{font-family:var(--sans);font-size:1.04rem}
 .hud-title .mono{font-size:.8rem;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw;display:block}
 @media(max-height:720px){#titleUI #tGo{padding:13px 16px}#titleUI .t-sub{font-size:1rem}}
+/* 10.9 readability pass */
+#overIn .tut-p{font-style:normal;font-size:1.12rem;line-height:1.55;color:#2b1b0b;max-width:30em;margin-left:auto;margin-right:auto}
+#overIn .tut-k{font-size:.8rem;color:#6e3a1a}
+@media (max-width:640px){#bootLogo{top:22%}
+#qText{font-size:1.2rem!important;line-height:1.36!important}
+.opt{font-size:1rem!important;min-height:46px}
+#fbBox .fb p{font-size:1rem;line-height:1.45}
+.opt.fade,.opt.gone{display:none}
+}
+.src{color:#a9bcb7!important;font-size:.7rem!important;letter-spacing:.04em}
+#boot .boot-tag{color:#3e2a14;font-weight:600}
+#tDiff .seg button:not(.on){color:#4a3418}
 </style>
 </head>
 <body>
@@ -3220,7 +3232,7 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const BUILD="10.8";
+const BUILD="10.9";
 /* the saved choice key changed in 10.2: older builds saved "fast" automatically on phones, which hid the new graphics */
 const GFX=(()=>{let v=null;try{v=localStorage.getItem("bioship-gfx2")}catch(e){}if(v==="fast"||v==="pretty")return v;
  const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(ios)return "fast";
@@ -4626,11 +4638,11 @@ function boot(){
  function size(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr|0;cv.height=H*dpr|0;c.setTransform(dpr,0,0,dpr,0,0);plan()}
  function plan(){
   const narrow=W<640;nodes=NODES.map((n,i)=>{const u=i/(NODES.length-1);let x,y;
-   if(narrow){const row=Math.floor(i/7),cu=(i%7)/6,dir=row%2?-1:1;x=W*(.5+dir*(cu-.5)*.78);y=H*(.47+row*.085)+Math.sin(cu*Math.PI)*H*.02*(row%2?-1:1)}
+   if(narrow){const row=Math.floor(i/7),cu=(i%7)/6,dir=row%2?-1:1;x=W*(.5+dir*(cu-.5)*.78);y=H*(.37+row*.07)+Math.sin(cu*Math.PI)*H*.018*(row%2?-1:1)}
    else{const per=Math.ceil(NODES.length/2),row=Math.floor(i/per),cu=(i%per)/(per-1),dir=row?-1:1;x=W*(.5+dir*(cu-.5)*.88);y=H*(.5+row*.2+.045*Math.sin(cu*Math.PI*3+row))+(h(i)-.5)*H*.02}
    const pts=Array.from({length:9},(_,k)=>{const a=k/9*Math.PI*2,r=(n.type==="boss"?0:1)*(5+h(i,k+2)*4)*(narrow?.8:1)*(1+(i%3)*.15);return[Math.cos(a)*r*1.35,Math.sin(a)*r*.75]});
    return{x,y,n,pts,at:u}});
-  rose=narrow?{x:W*.84,y:H*.16,r:Math.min(W,H)*.09}:{x:W*.86,y:H*.2,r:Math.min(W,H)*.1};
+  rose=narrow?{x:W*.86,y:H*.1,r:Math.min(W,H)*.08}:{x:W*.86,y:H*.2,r:Math.min(W,H)*.1};
  }
  size();
  function route(p,ctx){ctx.beginPath();const last=p*(nodes.length-1);for(let i=0;i<nodes.length;i++){if(i>last+1)break;const a=nodes[i];
@@ -4700,7 +4712,7 @@ function tutorial(){return new Promise(res=>{const C=[
   ["1 of 3","Sail to the monster","Each island hides a monster from myth. Your ship sails in on its own: you fight it with what you know."],
   ["2 of 3","Answer to strike","A biology question appears. The right answer lands a blow and the timer bar shows how long you have. A wrong answer, or running out of time, costs a hull plank. The game explains every answer either way."],
   ["3 of 3","Charms when you are stuck",`<b>Lens</b> clears two wrong answers. <b>Nacre</b> blocks the next hit. <b>Slack tide</b> adds 15 seconds. Win stars to earn more, and missed questions come back later so they stick.`]];
- let i=0;const show=()=>{const c=C[i];overlay(`<div style="height:16vh"></div><span class="mono tag">How to play · ${c[0]}</span><h1>${c[1]}</h1><p class="sub">${c[2]}</p>
+ let i=0;const show=()=>{const c=C[i];overlay(`<div style="height:16vh"></div><span class="mono tag tut-k">How to play · ${c[0]}</span><h1>${c[1]}</h1><p class="sub tut-p">${c[2]}</p>
   <div class="row" style="margin-top:22px"><button class="btn" id="tuNext">${i<C.length-1?"Next":"Set sail"}</button><button class="btn ghost" id="tuSkip">Skip</button></div>`);
   const done=()=>{store.set("tut",1);closeOver();res()};$("#tuNext").onclick=()=>{Sound.fx("tap");if(++i<C.length)show();else done()};$("#tuSkip").onclick=()=>{Sound.fx("tap");done()}};show()})}
 async function beginFromTitle(){
