@@ -720,6 +720,9 @@ body .logo .t-swash{color:var(--ink-m)}
 .hud-title .mono{font-size:.8rem;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw;display:block}
 @media(max-height:720px){#titleUI #tGo{padding:13px 16px}#titleUI .t-sub{font-size:1rem}}
 /* 10.9 readability pass */
+.toast{bottom:auto;top:calc(118px + var(--safe-t));transform:translateX(-50%) translateY(-12px);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:.95rem}.toast.on{transform:translateX(-50%)}
+@media (pointer:coarse){.kbd-only{display:none}}
+.over .set-note{font-style:normal;font-size:.95rem;color:#4a3418;margin:8px 0 4px}
 .t-days{display:flex;align-items:center;gap:7px;font:400 .95rem/1.35 var(--sans);color:#4a3418;margin:2px 0 10px}.t-days svg{width:18px;height:18px;flex:0 0 18px;color:#9a2a1a}.t-days b{color:#2b1b0b}
 #overIn .tut-p{font-style:normal;font-size:1.12rem;line-height:1.55;color:#2b1b0b;max-width:30em;margin-left:auto;margin-right:auto}
 #overIn .tut-k{font-size:.8rem;color:#6e3a1a}
@@ -3234,7 +3237,7 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const BUILD="11.0";
+const BUILD="11.1";
 /* the saved choice key changed in 10.2: older builds saved "fast" automatically on phones, which hid the new graphics */
 const GFX=(()=>{let v=null;try{v=localStorage.getItem("bioship-gfx2")}catch(e){}if(v==="fast"||v==="pretty")return v;
  const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(ios)return "fast";
@@ -5143,10 +5146,10 @@ function openSettings(){const T=[["Normal",1],["Large",1.15],["Larger",1.3]];
   <label>Colour-safe answers (blue and orange)<input type="checkbox" id="sCb" ${PREF.cb?"checked":""}></label>
   <label>Vibration<input type="checkbox" id="sHap" ${PREF.hap?"checked":""}></label>
   <div>Text size<div class="seg" id="sText" style="margin-top:6px">${T.map(([n,v])=>`<button class="${PREF.text===v?"on":""}" data-v="${v}">${n}</button>`).join("")}</div></div>
-  <div>Answer keys (A to D always work too)<div class="seg" id="sKeys" style="margin-top:6px">${[["num","1 2 3 4"],["qwer","Q W E R"],["jkl","J K L ;"]].map(([k,n])=>`<button class="${PREF.keys===k?"on":""}" data-k="${k}">${n}</button>`).join("")}</div></div>
+  <div class="kbd-only">Answer keys (A to D always work too)<div class="seg" id="sKeys" style="margin-top:6px">${[["num","1 2 3 4"],["qwer","Q W E R"],["jkl","J K L ;"]].map(([k,n])=>`<button class="${PREF.keys===k?"on":""}" data-k="${k}">${n}</button>`).join("")}</div></div>
   <label>Graphics: ${GFX==="fast"?"Fast":"Detailed"}<button class="btn ghost sm" id="tGfx">Switch to ${GFX==="fast"?"Detailed":"Fast"}</button></label>
  <label>Bug report (device info and recent errors, nothing personal)<button class="btn ghost sm" id="sBug">Copy</button></label>
- </div><p class="sub" style="font-size:.85rem">Fast graphics are smoother on Chromebooks and older phones. Switching reloads the game.</p>
+ </div><p class="sub set-note">Fast graphics are smoother on Chromebooks and older phones. Switching reloads the game.</p>
  <div class="row"><button class="btn" id="sDone">Done</button></div>`);
  $("#sMv").oninput=e=>{PREF.mv=+e.target.value;applyPrefs();Sound.vol()};$("#sSv").oninput=e=>{PREF.sv=+e.target.value;applyPrefs();Sound.vol()};$("#sSv").onchange=()=>Sound.fx("good");
  $("#sRm").onchange=e=>{PREF.rm=e.target.checked;applyPrefs()};$("#sCb").onchange=e=>{PREF.cb=e.target.checked;applyPrefs()};$("#sHap").onchange=e=>{PREF.hap=e.target.checked;applyPrefs();buzz(30)};
