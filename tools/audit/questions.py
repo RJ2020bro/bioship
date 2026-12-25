@@ -1,7 +1,9 @@
 # Question bank audit: duplicates, repeated or empty options, short explanations, and answer-length bias.
 # Run from the repo root: python3 tools/audit/questions.py
 import re, json, sys, collections
-s = open(sys.argv[1] if len(sys.argv) > 1 else 'index.html').read()
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+STRICT = '--strict' in sys.argv  # CI: fail when any issue is found
+s = open(args[0] if args else 'index.html').read()
 rows = []
 for m in re.finditer(r'^\[("(?:[^"\\]|\\.)*"(?:,"(?:[^"\\]|\\.)*"){5}),(\d)\],?$', s, re.M):
     try: a = json.loads('[' + m.group(1) + ']')
@@ -29,3 +31,5 @@ for k, v in issues.items():
     print('\n##', k, len(v))
     for q in v[:8]: print(' -', q[:110])
 json.dump({k: v for k, v in issues.items()}, open('question-audit.json', 'w'), indent=1)
+if STRICT and issues:
+    sys.exit(1)
