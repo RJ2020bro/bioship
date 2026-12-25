@@ -3254,7 +3254,7 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const BUILD="11.3";
+const BUILD = "11.4";
 /* the saved choice key changed in 10.2: older builds saved "fast" automatically on phones, which hid the new graphics */
 const GFX=(()=>{let v=null;try{v=localStorage.getItem("bioship-gfx2")}catch(e){}if(v==="fast"||v==="pretty")return v;
  const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(ios)return "fast";
@@ -5166,7 +5166,7 @@ function openSettings(){const T=[["Normal",1],["Large",1.15],["Larger",1.3]];
   <div class="kbd-only">Answer keys (A to D always work too)<div class="seg" id="sKeys" style="margin-top:6px">${[["num","1 2 3 4"],["qwer","Q W E R"],["jkl","J K L ;"]].map(([k,n])=>`<button class="${PREF.keys===k?"on":""}" data-k="${k}">${n}</button>`).join("")}</div></div>
   <label>Graphics: ${GFX==="fast"?"Fast":"Detailed"}<button class="btn ghost sm" id="tGfx">Switch to ${GFX==="fast"?"Detailed":"Fast"}</button></label>
  <label>Bug report (device info and recent errors, nothing personal)<button class="btn ghost sm" id="sBug">Copy</button></label>
- </div><p class="sub set-note">Fast graphics are smoother on Chromebooks and older phones. Switching reloads the game.</p>
+ </div><p class="sub set-note">Music: "Land of Pirates" and "The Abyss" by Alexander Nakarada (serpentsoundstudios.com), licensed under CC BY 4.0; "Honor Bound" by Bryan Teoh (public domain).</p><p class="sub set-note">Fast graphics are smoother on Chromebooks and older phones. Switching reloads the game.</p>
  <div class="row"><button class="btn" id="sDone">Done</button></div>`);
  $("#sMv").oninput=e=>{PREF.mv=+e.target.value;applyPrefs();Sound.vol()};$("#sSv").oninput=e=>{PREF.sv=+e.target.value;applyPrefs();Sound.vol()};$("#sSv").onchange=()=>Sound.fx("good");
  $("#sRm").onchange=e=>{PREF.rm=e.target.checked;applyPrefs()};$("#sCb").onchange=e=>{PREF.cb=e.target.checked;applyPrefs()};$("#sHap").onchange=e=>{PREF.hap=e.target.checked;applyPrefs();buzz(30)};
