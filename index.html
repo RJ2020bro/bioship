@@ -3262,13 +3262,14 @@ const BUILD = "11.7";
             color grading and a quarter-res water reflection refreshed every other frame. No shadows.
    high   = the full Detailed pipeline (MSAA HDR, per-pixel material layer, shadows, 0.4-res reflections) plus grading.
    ?quality=low|medium|high overrides for one visit. The Settings Fast/Detailed choice is kept and still wins over detection
-   (Fast = low, Detailed = high). The saved choice key changed in 10.2: older builds saved "fast" automatically on phones. */
+   (Fast = low, Detailed = high); Settings > Auto clears it. iOS is checked first because Safari under-reports cores.
+   The saved choice key changed in 10.2: older builds saved "fast" automatically on phones. */
 const TIER=(()=>{const ok=v=>v==="low"||v==="medium"||v==="high";
  try{const q=new URLSearchParams(location.search).get("quality");if(ok(q))return q}catch(e){}
  let v=null;try{v=localStorage.getItem("bioship-gfx2")}catch(e){}if(v==="fast")return "low";if(v==="pretty")return "high";
  const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),cores=navigator.hardwareConcurrency||8,mem=navigator.deviceMemory||8;
- if(/CrOS/.test(ua)||cores<=2||mem<=2)return "low";
  if(ios)return "medium";
+ if(/CrOS/.test(ua)||cores<=2||mem<=2)return "low";
  if(/Android|Mobile/.test(ua))return cores>=6&&mem>=4?"medium":"low";
  return cores<=4||mem<=4?"medium":"high"})();
 /* GFX keeps its old meaning for the Settings toggle: "fast" = Lambert path, "pretty" = PBR path (medium or high) */
@@ -3328,27 +3329,64 @@ function bakeStatic(root,tick){
 /* adaptive resolution: keeps the frame rate up by trading pixels, never features */
 /* phones and tablets have tile GPUs that handle more pixels than Chromebooks; Chromebooks keep the low start */
 const MOBILE_GPU=(/iPhone|iPad|Android.*Mobile/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&!/CrOS/.test(navigator.userAgent);
-/* 11.7 governor: smoothed frame time over ~20 ms for ~2 s drops one step (reflections, then shadows, then bloom,
-   then resolution, then the post pass itself); ~5 s of smooth frames steps back up one notch at a time
-   (post pass, resolution back to its start, bloom, reflections, then extra sharpness up to the cap). A feature that had to be dropped twice stays off for the visit. */
-const Quality={dpr:1,cap:1.5,floor:.5,ema:1/60,slow:0,good:0,lock:1.5,bad:{},
+/* 11.7 adaptive quality governor. The display's own frame interval is measured once at start-up (median of
+   requestAnimationFrame gaps while only the menu is drawn), so a steady cap (iPhone Low Power Mode at 30 fps,
+   90/120/144 Hz screens, the game's own 60 fps cap on 100 Hz+ screens) counts as normal. A frame only counts as slow
+   when the smoothed frame time is over 1.25x the expected interval for ~2 s; then ONE step drops (reflections, shadows,
+   bloom, one notch of resolution, the post pass). ~6 s of smooth frames raises the most recent step back.
+   A step dropped twice stays off for the visit, nothing rises above where it started (desktop screens may add a little
+   extra sharpness up to the cap), single long frames are ignored and scene changes get a few seconds of grace.
+   governor:begin (pure, no DOM: tools/test/governor.test.mjs runs this block in Node) */
+const Gov={
+ median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length&1?s[m]:(s[m-1]+s[m])/2},
+ create(o){const g={cap:o.cap||0,base:0,ema:0,slow:0,good:0,lock:o.grace!=null?o.grace:3,steps:[],n:{},lvl:{},drops:{},noRaise:{},needs:{}};
+  (o.steps||[]).forEach(t=>{g.steps.push(t.name);g.n[t.name]=t.n|0;g.lvl[t.name]=Math.min(t.lvl|0,t.n|0);g.drops[t.name]=0;if(t.raise===false)g.noRaise[t.name]=1;if(t.needs)g.needs[t.name]=t.needs});
+  if(o.base)Gov.setBase(g,o.base);return g},
+ /* expected steady frame interval in ms: the display interval, the game's cap, and on 100 Hz+ screens the cap
+    rounded up to whole display frames (a 15.5 ms cap on a 120 Hz screen renders every 16.7 ms) */
+ target(g){const b=g.base||1000/60;let t=Math.max(b,g.cap);if(g.cap&&b<10)t=Math.max(t,Math.max(1,Math.ceil((g.cap-.5*b)/b-1e-9))*b);return t},
+ thr(g){return 1.25*Gov.target(g)/1000},
+ setBase(g,ms){g.base=ms;g.ema=Gov.target(g)/1000},
+ /* the frame cap only applies on 100 Hz+ screens; half a display frame of slack keeps vsync jitter from halving the rate */
+ capMs(g){return g.cap&&g.base&&g.base<10?g.cap-.5*g.base:0},
+ grace(g,s){g.lock=Math.max(g.lock,s);g.slow=g.good=0},
+ nextDown(g){for(const k of g.steps)if(g.lvl[k]<g.n[k])return k;return null},
+ nextUp(g){for(let i=g.steps.length-1;i>=0;i--){const k=g.steps[i];if(g.lvl[k]>0&&g.drops[k]<2&&!g.noRaise[k]&&!(g.needs[k]&&g.lvl[g.needs[k]]>0))return k}return null},
+ /* rdt = seconds since the last drawn frame; returns null or {dir:"down"|"up",name} after updating the levels */
+ step(g,rdt){if(!g.base||!(rdt>0))return null;const thr=Gov.thr(g);
+  if(rdt>Math.max(.1,3*thr)){g.lock=Math.max(g.lock,.5);return null}
+  g.ema+=(rdt-g.ema)*.1;
+  if(g.lock>0){g.lock-=rdt;g.slow=g.good=0;return null}
+  if(g.ema>thr){g.slow+=rdt;g.good=0}else{g.slow=Math.max(0,g.slow-rdt);g.good=g.ema<thr*.88?g.good+rdt:0}
+  if(g.slow>=2){g.slow=0;const k=Gov.nextDown(g);if(!k)return null;g.lvl[k]++;g.drops[k]++;g.lock=2.5;return{dir:"down",name:k}}
+  if(g.good>=6){g.good=0;const k=Gov.nextUp(g);if(!k)return null;g.lvl[k]--;g.lock=3;return{dir:"up",name:k}}
+  return null}};
+/* governor:end */
+const Quality={dpr:1,cap:1.5,floor:.5,base:1,disp:0,sN:0,g:null,
  set(R3,v){this.R=R3;this.dpr=clamp(v,this.floor,this.cap);R3.setPixelRatio(this.dpr)},
  init(R3){const d=devicePixelRatio||1,big=screen.width*screen.height>2.2e6,T=typeof TIER!=="undefined"?TIER:"high";this.floor=MOBILE_GPU?.85:.5;
   if(MOBILE_GPU){this.cap=Math.min(d,T==="low"?1.5:T==="medium"?1.35:1.25);this.set(R3,Math.min(d,T==="low"?1.2:T==="medium"?1.1:1))}
   else{this.cap=Math.min(d,T==="low"?.85:T==="medium"?1:1.25);this.set(R3,Math.min(d,T==="low"?.7:T==="medium"?.8:big?.85:1))}this.base=this.dpr},
- step(R3,rdt,onChange){if(rdt>.2)return;this.ema+=(rdt-this.ema)*.08;if(this.lock>0){this.lock-=rdt;return}
-  const P=typeof Post!=="undefined"?Post:null,bad=this.bad;
-  if(this.ema>.02){this.slow+=rdt;this.good=0}else{this.slow=Math.max(0,this.slow-rdt);this.good=this.ema<.0175?this.good+rdt:0}
-  if(this.slow>=2){this.slow=0;this.lock=2.5;let f=P&&P.on?P.down(R3):null;
-   if(!f&&this.dpr>this.floor+.001){this.set(R3,this.dpr-(this.ema>.03?.2:.1));f="res"}
-   if(!f&&P&&P.off())f="post";
-   if(f){bad[f]=(bad[f]||0)+1;onChange&&onChange()}return}
-  if(this.good>=5){this.good=0;this.lock=3;let f=null;
-   if(P&&!P.on&&(bad.post||0)<2&&P.resume())f="post";
-   else if(this.dpr<this.base-.001){this.set(R3,this.dpr+.05);f="res"}
-   else if(P&&P.on&&(f=P.up(bad))){}
-   else if(this.dpr<this.cap-.001){this.set(R3,this.dpr+.05);f="res"}
-   if(f&&onChange)onChange()}}};
+ /* after Post.init and the shadow setup: the ladder lists only the steps this device actually has.
+    Phones never go above their starting resolution; desktops may add sharpness in 0.05 notches up to the cap. */
+ setup(R3){const P=typeof Post!=="undefined"&&Post.ok,resN=Math.max(0,Math.ceil((this.base-this.floor)/.1-1e-6));this.sN=MOBILE_GPU?0:Math.max(0,Math.floor((this.cap-this.base)/.05+1e-6));
+  this.g=Gov.create({cap:15.5,base:this.disp,grace:3,steps:[{name:"sharp",n:this.sN,lvl:this.sN,needs:"res"},{name:"refl",n:P&&Post.hasRefl?1:0},{name:"shadow",n:R3.shadowMap.enabled?1:0,raise:false},{name:"bloom",n:P?1:0},{name:"res",n:resN},{name:"post",n:P?1:0}]})},
+ capMs(){return this.g?Gov.capMs(this.g):0},
+ grace(s){if(this.g)Gov.grace(this.g,s)},
+ step(R3,rdt,onChange){if(!this.g)return;const a=Gov.step(this.g,rdt);if(!a)return;const L=this.g.lvl,up=a.dir==="up";
+  if(a.name==="sharp"||a.name==="res"){this.set(R3,this.base+(this.sN-L.sharp)*.05-L.res*.1);onChange&&onChange()}
+  else if(a.name==="shadow"){R3.shadowMap.enabled=up;R3.shadowMap.needsUpdate=true}
+  else if(typeof Post!=="undefined")Post.set(a.name,up)},
+ /* display interval: rAF gaps from 0.5 s after start-up, 90 samples, long gaps (busy main thread) ignored.
+    Samples are only taken while the 3D scene is not drawing (so a busy GPU is not mistaken for the screen's rate),
+    unless the scene has been running for 5 s. Measured again whenever the voyage stops, which catches Low Power Mode
+    being switched on or off between voyages. */
+ sceneOn:false,measuring:false,
+ measure(){if(this.measuring)return;this.measuring=true;const d=[];let prev=0,t0=0;const f=now=>{if(!t0)t0=now;
+  if(prev&&now-t0>500&&(!this.sceneOn||now-t0>5000)){const x=now-prev;if(x>2&&x<100)d.push(x)}prev=now;
+  if(d.length>=90){const ms=Gov.median(d);this.disp=ms;this.measuring=false;if(this.g)Gov.setBase(this.g,ms);return}requestAnimationFrame(f)};requestAnimationFrame(f)}};
+if(typeof requestAnimationFrame==="function")Quality.measure();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)Quality.grace(2)});
 /* rim light: lifts silhouettes off the dark water so creatures read clearly */
 function addRim(root,col,amt){const seen=new Set();root.traverse(o=>{const m=o.material;if(!m||Array.isArray(m)||seen.has(m)||!m.isMeshStandardMaterial)return;seen.add(m);
  const u={value:C3(col).multiplyScalar(amt)};m.userData.rim=u;const prevC=m.onBeforeCompile;m.onBeforeCompile=sh=>{if(prevC)prevC.call(m,sh);sh.uniforms.uRim=u;sh.fragmentShader=sh.fragmentShader.replace("void main() {","uniform vec3 uRim;\nvoid main() {").replace("#include <dithering_fragment>","{float rimF=pow(1.0-abs(dot(normalize(normal),normalize(vViewPosition))),2.6);gl_FragColor.rgb+=uRim*rimF;}\n#include <dithering_fragment>")};m.customProgramCacheKey=()=>"rim";m.needsUpdate=true})}
@@ -4275,7 +4313,7 @@ float fxCaustic(vec2 uv,float t){vec2 p=mod(uv*6.28318,6.28318)-250.,i=p;float c
 `;
 function fxInject(sh){Object.assign(sh.uniforms,FXU);
  sh.vertexShader=sh.vertexShader.replace("void main() {","varying vec3 vFxO;varying vec3 vFxW;\nvoid main() {")
-  .replace("#include <worldpos_vertex>","#include <worldpos_vertex>\nvFxO=position;vFxW=(modelMatrix*vec4(transformed,1.)).xyz;");
+  .replace("#include <worldpos_vertex>","#include <worldpos_vertex>\nvec4 fxP=vec4(position,1.),fxT=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nfxP=instanceMatrix*fxP;fxT=instanceMatrix*fxT;\n#endif\nvFxO=fxP.xyz;vFxW=(modelMatrix*fxT).xyz;");
  sh.fragmentShader=sh.fragmentShader.replace("void main() {",FX_PARS+"\nvoid main() {")
   .replace("#include <color_fragment>",`#include <color_fragment>
 float fxh=fxFbm(vFxO*FX_S);float fxWet=smoothstep(uWetY,uWetY-1.,vFxW.y);
@@ -4317,7 +4355,7 @@ vec3 pbBump(vec3 pos,vec3 n,float h,float k){vec3 dx=dFdx(pos),dy=dFdy(pos),r1=c
 `;
 function liteInject(sh){sh.uniforms.tPb={value:pbrTex()};
  sh.vertexShader=sh.vertexShader.replace("void main() {","varying vec3 vPbO;varying vec3 vPbN;varying float vPbY;\nvoid main() {")
-  .replace("#include <worldpos_vertex>","#include <worldpos_vertex>\nvPbO=position;vPbN=normal;vec4 pbW=vec4(transformed,1.);\n#ifdef USE_INSTANCING\npbW=instanceMatrix*pbW;\n#endif\nvPbY=(modelMatrix*pbW).y;");
+  .replace("#include <worldpos_vertex>","#include <worldpos_vertex>\nvec4 pbO=vec4(position,1.),pbW=vec4(transformed,1.);vec3 pbN=normal;\n#ifdef USE_INSTANCING\npbO=instanceMatrix*pbO;pbW=instanceMatrix*pbW;pbN=mat3(instanceMatrix)*pbN;\n#endif\nvPbO=pbO.xyz;vPbN=pbN;vPbY=(modelMatrix*pbW).y;");
  sh.fragmentShader=sh.fragmentShader.replace("void main() {",PB_PARS+"\nvoid main() {")
   .replace("#include <color_fragment>",`#include <color_fragment>
 vec2 pbT=pbS(vPbO*(FX_S*.125),vPbN);float pbH=pbT.x;float pbWet=smoothstep(1.2,.2,vPbY);
@@ -4332,14 +4370,19 @@ function litePatch(m,o){if(!PBR_LITE||!m||!m.isMeshStandardMaterial)return m;o=o
  m.needsUpdate=true;return m}
 if(PBR_LITE){const Base=keepDefines(THREE.MeshStandardMaterial);THREE.MeshStandardMaterial=class extends Base{constructor(p){super(p);litePatch(this)}}}
 /* post: scene target (HDR+MSAA on high, single-sample on medium) -> half-res bright pass -> 3-level downsample -> tent upsample
-   -> composite (bloom, ACES, color grade, vignette, grain). Medium uses half-float targets where the GPU can render to them, else 8-bit. */
-const Post=(()=>{const P={on:false,ok:false,refl:false,bloomOn:false,env:false,exp:1.08,bloom:.22,th:.86};let R,rt,rR,B=[],U=[],q,qs,qc,Ms={},TY,rF=0,rHave=false,tm=new THREE.Matrix4(),vc=new THREE.PerspectiveCamera(),clip=[new THREE.Plane(new THREE.Vector3(0,1,0),.05)],sz=new THREE.Vector2(),last="";
+   -> composite (bloom, ACES, color grade, vignette, grain). Every tier uses half-float targets only where a test target
+   actually renders (else 8-bit), and the PMREM sky lighting (env) only where half-float targets work. */
+const Post=(()=>{const P={on:false,ok:false,env:false,hasRefl:false,exp:1.08,bloom:.22,th:.86,want:{post:1,bloom:1,refl:1},k:{post:1,bloom:1,refl:1}};let R,rt,rR,B=[],U=[],q,qs,qc,Ms={},TY,rF=0,rHave=false,dummy=null,wRT=null,tm=new THREE.Matrix4(),vc=new THREE.PerspectiveCamera(),clip=[new THREE.Plane(new THREE.Vector3(0,1,0),.05)],sz=new THREE.Vector2(),last="";
  const HI=TIER==="high",VS="varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
  const fm=(fs,u)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs,depthTest:false,depthWrite:false});
  const mk=(w,h,o)=>new THREE.WebGLRenderTarget(w,h,Object.assign({type:TY,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false},o));
  function pass(m,src,dst,ex){q.material=m;m.uniforms.tS.value=src.texture;if(m.uniforms.uTx)m.uniforms.uTx.value.set(1/src.width,1/src.height);if(ex)ex(m);R.setRenderTarget(dst);R.render(qs,qc)}
+ /* can this GPU render into a target of this type? (a half-float target that is not color-renderable renders black) */
+ function canRender(type,samples){let t=null,ok=false;try{t=new THREE.WebGLRenderTarget(4,4,{type,samples,depthBuffer:true});R.setRenderTarget(t);const gl=R.getContext();ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE}catch(e){ok=false}
+  try{R.setRenderTarget(null)}catch(e){}if(t)t.dispose();return ok}
  P.init=function(r){R=r;if(TIER==="low"||!r.capabilities.isWebGL2)return false;
-  TY=HI||r.extensions.has("EXT_color_buffer_float")||r.extensions.has("EXT_color_buffer_half_float")?THREE.HalfFloatType:THREE.UnsignedByteType;
+  const half=(r.extensions.has("EXT_color_buffer_float")||r.extensions.has("EXT_color_buffer_half_float"))&&canRender(THREE.HalfFloatType,0);
+  TY=half&&canRender(THREE.HalfFloatType,HI?4:0)?THREE.HalfFloatType:THREE.UnsignedByteType;
   qs=new THREE.Scene();qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));q.frustumCulled=false;qs.add(q);
   Ms.bright=fm(`uniform sampler2D tS;uniform vec2 uTx;uniform float uTh;varying vec2 vUv;void main(){vec3 c=(texture2D(tS,vUv+uTx*vec2(-.5,-.5)).rgb+texture2D(tS,vUv+uTx*vec2(.5,-.5)).rgb+texture2D(tS,vUv+uTx*vec2(-.5,.5)).rgb+texture2D(tS,vUv+uTx*vec2(.5,.5)).rgb)*.25;
    float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(uTh,uTh+.5,l)/max(1.,l*.6),1.);}`,{tS:{value:null},uTx:{value:new THREE.Vector2()},uTh:{value:P.th}});
@@ -4347,16 +4390,16 @@ const Post=(()=>{const P={on:false,ok:false,refl:false,bloomOn:false,env:false,e
   Ms.up=fm(`uniform sampler2D tS,tA;uniform vec2 uTx;varying vec2 vUv;void main(){vec3 c=texture2D(tS,vUv).rgb*4.;
    c+=(texture2D(tS,vUv+uTx*vec2(-1,0)).rgb+texture2D(tS,vUv+uTx*vec2(1,0)).rgb+texture2D(tS,vUv+uTx*vec2(0,-1)).rgb+texture2D(tS,vUv+uTx*vec2(0,1)).rgb)*2.;
    c+=texture2D(tS,vUv+uTx*vec2(-1,-1)).rgb+texture2D(tS,vUv+uTx*vec2(1,-1)).rgb+texture2D(tS,vUv+uTx*vec2(-1,1)).rgb+texture2D(tS,vUv+uTx*vec2(1,1)).rgb;gl_FragColor=vec4(c/16.+texture2D(tA,vUv).rgb,1.);}`,{tS:{value:null},tA:{value:null},uTx:{value:new THREE.Vector2()}});
-  Ms.comp=fm(`uniform sampler2D tS,tB;uniform vec2 uTx;uniform float uExp,uBloom,uT,uSat,uCon;uniform vec3 uShT,uHiT;varying vec2 vUv;
+  Ms.comp=fm(`uniform sampler2D tS,tB;uniform vec2 uTx;uniform float uExp,uBloom,uT,uSat,uCon,uMix;uniform vec3 uShT,uHiT;varying vec2 vUv;
    vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-   void main(){vec3 c=pow(max(texture2D(tS,vUv).rgb,0.),vec3(2.2)),b=pow(max(texture2D(tB,vUv).rgb,0.),vec3(2.2));
+   void main(){vec3 r0=texture2D(tS,vUv).rgb,c=pow(max(r0,0.),vec3(2.2)),b=pow(max(texture2D(tB,vUv).rgb,0.),vec3(2.2));
     c=aces((c+b*uBloom)*uExp);c=pow(c,vec3(1./2.2));
     float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uSat);c=clamp((c-.5)*uCon+.5,0.,1.);
     l=dot(c,vec3(.2126,.7152,.0722));c*=1.+uShT*(1.-smoothstep(0.,.55,l))+uHiT*smoothstep(.45,1.,l);
     vec2 d=vUv-.5;c*=1.-.28*smoothstep(.25,.95,dot(d,d)*2.2);
-    float n=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*(2./255.);gl_FragColor=vec4(c,1.);}`,
-   {tS:{value:null},tB:{value:null},uTx:{value:new THREE.Vector2()},uExp:{value:P.exp},uBloom:{value:P.bloom},uT:{value:0},uSat:{value:1.06},uCon:{value:1.04},uShT:{value:new THREE.Vector3()},uHiT:{value:new THREE.Vector3()}});
-  P.ok=P.on=P.bloomOn=P.refl=P.env=true;return true};
+    float n=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*(2./255.);gl_FragColor=vec4(mix(clamp(r0,0.,1.),c,uMix),1.);}`,
+   {tS:{value:null},tB:{value:null},uTx:{value:new THREE.Vector2()},uExp:{value:P.exp},uBloom:{value:P.bloom},uT:{value:0},uSat:{value:1.06},uCon:{value:1.04},uShT:{value:new THREE.Vector3()},uHiT:{value:new THREE.Vector3()},uMix:{value:1}});
+  P.ok=P.on=P.hasRefl=true;P.env=half;return true};
  function size(){R.getDrawingBufferSize(sz);const key=sz.x+"x"+sz.y;if(key===last)return;last=key;rHave=false;[rt,rR,...B,...U].forEach(t=>t&&t.dispose());
   const w=sz.x,h=sz.y,rk=HI?.4:.25;rt=mk(w,h,{samples:HI?4:0,depthBuffer:true});rR=mk(Math.max(64,w*rk|0),Math.max(64,h*rk|0),{depthBuffer:true});
   B=[1,2,3].map(k=>mk(Math.max(1,w>>k),Math.max(1,h>>k)));U=[1,2].map(k=>mk(Math.max(1,w>>k),Math.max(1,h>>k)))}
@@ -4365,24 +4408,30 @@ const Post=(()=>{const P={on:false,ok:false,refl:false,bloomOn:false,env:false,e
   const n=clamp(+p.night||0,0,1),st=clamp(+p.storm||0,0,1);tint(p.deep.clone().lerp(p.glow,n),.09,u.uShT.value);tint(p.sun,.05,u.uHiT.value);
   u.uSat.value=lerp(lerp(1.07,1.02,n),.92,st);u.uCon.value=lerp(1.05,1.02,st)};
  /* planar reflection: mirror the camera under the sea plane and render everything above it (medium: quarter res, every other frame) */
- P.reflect=function(scene,cam,hide,waterMat){if(!P.on||!P.refl){waterMat.uniforms.uReflK.value=0;return}size();
-  if(!HI&&rHave&&(rF++&1)){waterMat.uniforms.uReflK.value=1;return}
+ P.reflect=function(scene,cam,hide,waterMat){const u=waterMat.uniforms;if(!dummy)dummy=u.uRefl.value;
+  if(P.on&&P.want.refl&&P.want.post){size();if(HI||!rHave||!(rF++&1)){
   const d=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion),up=new THREE.Vector3(0,1,0).applyQuaternion(cam.quaternion),t=cam.position.clone().add(d);
   vc.position.set(cam.position.x,-cam.position.y,cam.position.z);vc.up.set(up.x,-up.y,up.z);vc.lookAt(t.x,-t.y,t.z);vc.updateMatrixWorld();vc.projectionMatrix.copy(cam.projectionMatrix);vc.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
-  tm.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);waterMat.uniforms.uTexM.value.copy(tm);
+  tm.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);u.uTexM.value.copy(tm);
   const vis=hide.map(o=>o.visible);hide.forEach(o=>o.visible=false);const sh=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;R.clippingPlanes=clip;
-  R.setRenderTarget(rR);R.clear();R.render(scene,vc);R.clippingPlanes=[];R.shadowMap.autoUpdate=sh;hide.forEach((o,i)=>o.visible=vis[i]);
-  waterMat.uniforms.uRefl.value=rR.texture;waterMat.uniforms.uReflK.value=1;rHave=true};
- /* governor hooks: down() drops one feature (reflections, shadows, bloom); off() drops the whole post pass; resume()/up() bring them back */
- P.down=function(r){if(P.refl){P.refl=false;return "refl"}if(r.shadowMap.enabled){r.shadowMap.enabled=false;r.shadowMap.needsUpdate=true;return "shadow"}if(P.bloomOn){P.bloomOn=false;return "bloom"}return null};
- P.off=function(){if(!P.on)return false;P.on=false;P.refl=false;return true};
- P.resume=function(){if(!P.ok||P.on)return false;P.on=true;return true};
- P.up=function(bad){if(!P.bloomOn&&(bad.bloom||0)<2){P.bloomOn=true;return "bloom"}if(!P.refl&&(bad.refl||0)<2){P.refl=true;rHave=false;return "refl"}return null};
+  R.setRenderTarget(rR);R.clear();R.render(scene,vc);R.clippingPlanes=[];R.shadowMap.autoUpdate=sh;hide.forEach((o,i)=>o.visible=vis[i]);rHave=true}}
+  /* a dropped reflection fades out on its last image instead of rendering it again */
+  if(!rHave||!P.on){u.uRefl.value=dummy;u.uReflK.value=0;return}u.uRefl.value=rR.texture;u.uReflK.value=P.k.refl*P.k.post};
+ /* governor hooks: set(feature,on) for "post", "bloom", "refl"; tick() eases each one to its target over ~0.45 s,
+    so nothing snaps on or off. The post pass keeps running while it fades out, then the plain render takes over. */
+ P.set=function(f,v){if(!P.ok||!(f in P.want))return false;v=v?1:0;if(P.want[f]===v)return false;P.want[f]=v;
+  if(f==="post"&&v&&!P.on){P.on=true;P.k.post=0}if(f==="refl"&&v){rHave=false;P.k.refl=0}return true};
+ P.tick=function(dt){if(!P.ok)return;const s=Math.min(1,Math.max(0,dt)/.45);for(const f in P.k){const w=P.want[f],k=P.k[f];P.k[f]=w>k?Math.min(w,k+s):Math.max(w,k-s)}
+  if(P.on&&!P.want.post&&P.k.post<=0)P.on=false};
+ /* compile the clip-plane (reflection) and plain variants of every material in the scene now, during the scene change,
+    so the first reflected frame does not hitch */
+ P.warm=function(scene,cam){if(!P.ok||!R||!scene)return;try{wRT=wRT||new THREE.WebGLRenderTarget(2,2);const es=new THREE.Scene();R.setRenderTarget(wRT);
+   R.clippingPlanes=clip;R.render(es,cam);R.compile(scene,cam);R.clippingPlanes=[];R.render(es,cam);R.compile(scene,cam)}catch(e){console.warn("warm",e)}R.clippingPlanes=[];R.setRenderTarget(null)};
  P.render=function(scene,cam,time){if(!P.on){R.setRenderTarget(null);R.render(scene,cam);return}size();
   R.setRenderTarget(rt);R.clear();R.render(scene,cam);
-  if(P.bloomOn){pass(Ms.bright,rt,B[0],m=>m.uniforms.uTh.value=P.th);pass(Ms.down,B[0],B[1]);pass(Ms.down,B[1],B[2]);
+  const kb=P.k.bloom;if(kb>0){pass(Ms.bright,rt,B[0],m=>m.uniforms.uTh.value=P.th);pass(Ms.down,B[0],B[1]);pass(Ms.down,B[1],B[2]);
    Ms.up.uniforms.tA.value=B[1].texture;pass(Ms.up,B[2],U[1]);Ms.up.uniforms.tA.value=B[0].texture;pass(Ms.up,U[1],U[0])}
-  Ms.comp.uniforms.tB.value=U[0].texture;pass(Ms.comp,rt,null,m=>{m.uniforms.uExp.value=P.exp;m.uniforms.uBloom.value=P.bloomOn?P.bloom:0;m.uniforms.uT.value=time})};
+  Ms.comp.uniforms.tB.value=U[0].texture;pass(Ms.comp,rt,null,m=>{m.uniforms.uExp.value=P.exp;m.uniforms.uBloom.value=P.bloom*kb;m.uniforms.uMix.value=P.k.post;m.uniforms.uT.value=time})};
  return P})();
 const BIRD_HOME=new THREE.Vector3(0,0,-60);
 const Scene=(()=>{
@@ -4402,7 +4451,7 @@ const sunDir=new T3.Vector3(.4,.3,-1).normalize();
   Quality.init(R3);Post.init(R3);host.appendChild(R3.domElement);
   scene=new T3.Scene();cam=new T3.PerspectiveCamera(40,1,.1,2000);
   hemi=new T3.HemisphereLight(0xffffff,0x223344,.9);scene.add(hemi);sun=new T3.DirectionalLight(0xffffff,1.1);scene.add(sun);scene.add(sun.target);
-  if(Post.on&&TIER==="high"){R3.shadowMap.enabled=true;R3.shadowMap.type=T3.PCFSoftShadowMap;sun.castShadow=true;const S=sun.shadow;S.mapSize.set(MOBILE_GPU?1024:2048,MOBILE_GPU?1024:2048);Object.assign(S.camera,{left:-24,right:24,top:18,bottom:-18,near:20,far:200});S.camera.updateProjectionMatrix();S.bias=-.0005;S.normalBias=.04;S.radius=4}amb=new T3.AmbientLight(0xffffff,.18);scene.add(amb);
+  if(Post.on&&TIER==="high"){R3.shadowMap.enabled=true;R3.shadowMap.type=T3.PCFSoftShadowMap;sun.castShadow=true;const S=sun.shadow;S.mapSize.set(MOBILE_GPU?1024:2048,MOBILE_GPU?1024:2048);Object.assign(S.camera,{left:-24,right:24,top:18,bottom:-18,near:20,far:200});S.camera.updateProjectionMatrix();S.bias=-.0005;S.normalBias=.04;S.radius=4}amb=new T3.AmbientLight(0xffffff,.18);scene.add(amb);Quality.setup(R3);
   const wu={uTime:{value:0},uAmp:{value:1},uFlow:{value:0},uW:{value:WAVES.map(w=>new T3.Vector4(w[0],w[1],w[2],w[3]))},uA:{value:WAVES.map(w=>w[4])},uDeep:{value:C3("#05131a")},uShallow:{value:C3("#123138")},uSkyTop:{value:C3("#000")},uHor:{value:C3("#000")},uSun:{value:C3("#fff")},uFog:{value:C3("#000")},uGlow:{value:C3("#8ff5cf")},uSunDir:{value:new T3.Vector3(.3,.3,-1)},uShip:{value:new T3.Vector3()},uFogNear:{value:60},uFogFar:{value:380},uNight:{value:0},uWake:{value:1},uRip:{value:Array.from({length:6},()=>new T3.Vector4(0,0,-99,0))},uRipT:{value:-99},uRefl:{value:new T3.DataTexture(new Uint8Array(4),1,1)},uReflK:{value:0},uTexM:{value:new T3.Matrix4()},uHFog:FXU.uHFog,uHFogC:FXU.uHFogC};wu.uRefl.value.needsUpdate=true;
   const WS=LITE?1.45:1.05,axis=(core0,core1,lo,hi)=>{const a=[];for(let v=core0;v<=core1+1e-6;v+=WS)a.push(v);let s=WS,v=core0;while(v>lo){s*=1.1;v-=s;a.unshift(Math.max(lo,v))}s=WS;v=a[a.length-1];while(v<hi){s*=1.1;v+=s;a.push(Math.min(hi,v))}return a};
   const xs=axis(-24,24,-360,360),zs=axis(-30,20,-600,110),wg=new T3.BufferGeometry(),wp=new Float32Array(xs.length*zs.length*3),wi=[];
@@ -4539,7 +4588,7 @@ const sunDir=new T3.Vector3(.4,.3,-1).normalize();
   cloudG.children.forEach(c=>{c.material.color.copy(p.hor.clone().lerp(new T3.Color(1,1,1),p.night?.05:.55).lerp(p.top,p.storm*.6));c.material.opacity=(p.night?.45:.8)*(1+p.storm*.2)})}
  /* ----- builders ----- */
  function setIsle(n){if(isle){scene.remove(isle);disposeTree(isle);isle=null}if(n.type!=="isl")return;isle=bakeIsle(n.isl);isle.position.copy(ISO);scene.add(isle)}
- function setMon(n){if(mon){scene.remove(mon.root);disposeTree(mon.root);mon=null}const sp=nodeMon(n);{const ni=NODES.indexOf(n);if(ni>=0)sculptNode(NODES[ni+1]);const k=sculptKey(sp);if(k&&!SCULPTS[k])sculptNode(n).then(r=>{if(r&&node===n&&mon&&!mon.sculpted&&!st.anim){const rise=mon.rise,vis=mon.root.visible;setMon(n);mon.rise=rise;mon.root.visible=vis}})}mon=monBuild(Object.assign({},sp));mon.spec=sp;mon.big=sp.big;const mm=mon;bakeStatic(mm.root,(t,L)=>mm.update(t,{L,tgt:new T3.Vector3(-11,0,2),hurt:0,all:true,who:0}));addRim(mon.root,mix(sp.glow,"#ffffff",.35),(sp.rim!=null?sp.rim:sp.big?.55:.45)*(mon.sculpted?FX_ON?.4:PBR_LITE?.55:1:1));mon.root.position.copy(monP);scene.add(mon.root);mon.gone=false;mon.rise=1}
+ function setMon(n){if(mon){scene.remove(mon.root);disposeTree(mon.root);mon=null}const sp=nodeMon(n);{const ni=NODES.indexOf(n);if(ni>=0)sculptNode(NODES[ni+1]);const k=sculptKey(sp);if(k&&!SCULPTS[k])sculptNode(n).then(r=>{if(r&&node===n&&mon&&!mon.sculpted&&!st.anim){const rise=mon.rise,vis=mon.root.visible;setMon(n);mon.rise=rise;mon.root.visible=vis;Post.warm(scene,cam);Quality.grace(3)}})}mon=monBuild(Object.assign({},sp));mon.spec=sp;mon.big=sp.big;const mm=mon;bakeStatic(mm.root,(t,L)=>mm.update(t,{L,tgt:new T3.Vector3(-11,0,2),hurt:0,all:true,who:0}));addRim(mon.root,mix(sp.glow,"#ffffff",.35),(sp.rim!=null?sp.rim:sp.big?.55:.45)*(mon.sculpted?FX_ON?.4:PBR_LITE?.55:1:1));mon.root.position.copy(monP);scene.add(mon.root);mon.gone=false;mon.rise=1}
  function bakeIsle(I){const g=isleBuild(I);const a=g.userData.anim;return bakeStatic(g,t=>a.forEach(f=>f(t)))}
  function setShip(s){if(ship){scene.remove(ship);disposeTree(ship)}shipSpec=s;ship=shipBuild(s);const sr=ship;bakeStatic(sr,t=>shipTick(sr,t));addRim(sr,"#cfe4ec",.22);ship.scale.setScalar(.95);scene.add(ship)}
  /* ----- monster driving ----- */
@@ -4561,7 +4610,7 @@ const sunDir=new T3.Vector3(.4,.3,-1).normalize();
   if(mon.kind==="bird"||mon.kind==="fog"||mon.kind==="ghost"){}else mon.root.position.y+=waveH(mon.root.position.x,mon.root.position.z,time,1,st.flow)*.4;
   const tgt=mon.root.worldToLocal(shipP.clone());mon.update(time,{L,tgt,hurt,all:mon.kind==="heads"&&a&&a.type==="attack"&&a.all,who:a&&a.who})}
  /* ----- frame ----- */
- function frame(now){if(!on)return;raf=requestAnimationFrame(frame);if(last&&now-last<15.5)return;const rdt=Math.min(.25,(now-(last||now))/1000),dt=Math.min(.05,rdt);last=now;time+=rdt;fpsAvg=fpsAvg*.95+rdt*.05;Quality.step(R3,rdt,()=>{parts.material.uniforms.uScale.value=weatherPts.material.uniforms.uScale.value=H*R3.getPixelRatio()*.5});
+ function frame(now){if(!on)return;raf=requestAnimationFrame(frame);{const cm=Quality.capMs();if(last&&cm&&now-last<cm)return}const rdt=Math.min(.25,(now-(last||now))/1000),dt=Math.min(.05,rdt);last=now;time+=rdt;fpsAvg=fpsAvg*.95+rdt*.05;Quality.step(R3,rdt,()=>{parts.material.uniforms.uScale.value=weatherPts.material.uniforms.uScale.value=H*R3.getPixelRatio()*.5});Post.tick(rdt);
   {const I=st.ins,T=st.insT,f=Math.min(1,rdt*3.2);if(Math.abs(I.r-T.r)>.5||Math.abs(I.b-T.b)>.5){I.r+=(T.r-I.r)*f;I.b+=(T.b-I.b)*f;layout()}else if(I.r!==T.r||I.b!==T.b){I.r=T.r;I.b=T.b;layout()}}
   if(pt<1){pt=Math.min(1,pt+dt/1.8);PL=lerpPal(PA,PB,ease(pt));applyPal(PL)}
   if(Post.env&&PL&&(pt>=1&&envPt<1||!envRT)){buildEnv();amb.intensity=0}envPt=pt;
@@ -4673,9 +4722,9 @@ const sunDir=new T3.Vector3(.4,.3,-1).normalize();
  return{
   ok:()=>ok,fps:()=>1/fpsAvg,info:()=>({calls:R3.info.render.calls,tris:R3.info.render.triangles,geo:R3.info.memory.geometries,tex:R3.info.memory.textures,dpr:R3.getPixelRatio()}),
   set(n){if(!inited)init();if(!ok)return;node=n;boss=n.type==="boss";PB=pal(nodePal(n));PA=PB;PL=PB;pt=1;applyPal(PL);st.speed=0;st.anim=null;st.approach=0;st.sinking=0;st.camOver=null;st.shipSpin=0;if(ship)ship.rotation.y=0;
-   if(oldIsle){scene.remove(oldIsle);disposeTree(oldIsle);oldIsle=null}if(chest){scene.remove(chest);disposeTree(chest);chest=null}layout();setIsle(n);setMon(n);setShip(currentShip())},
-  start(){if(!inited)init();if(!ok||on)return;on=true;last=0;resize();raf=requestAnimationFrame(frame)},
-  stop(){on=false;cancelAnimationFrame(raf)},
+   if(oldIsle){scene.remove(oldIsle);disposeTree(oldIsle);oldIsle=null}if(chest){scene.remove(chest);disposeTree(chest);chest=null}layout();setIsle(n);setMon(n);setShip(currentShip());Post.warm(scene,cam);Quality.grace(3)},
+  start(){if(!inited)init();if(!ok||on)return;on=true;Quality.sceneOn=true;last=0;resize();Quality.grace(3);raf=requestAnimationFrame(frame)},
+  stop(){const was=on;on=false;Quality.sceneOn=false;cancelAnimationFrame(raf);if(was)Quality.measure()},
   resize(){if(on)resize()},
   mode(m){st.mode=m},
   insets(r,b){st.insT.r=r;st.insT.b=b},
@@ -5262,7 +5311,7 @@ function openSettings(){const T=[["Normal",1],["Large",1.15],["Larger",1.3]];
   <label>Vibration<input type="checkbox" id="sHap" ${PREF.hap?"checked":""}></label>
   <div>Text size<div class="seg" id="sText" style="margin-top:6px">${T.map(([n,v])=>`<button class="${PREF.text===v?"on":""}" data-v="${v}">${n}</button>`).join("")}</div></div>
   <div class="kbd-only">Answer keys (A to D always work too)<div class="seg" id="sKeys" style="margin-top:6px">${[["num","1 2 3 4"],["qwer","Q W E R"],["jkl","J K L ;"]].map(([k,n])=>`<button class="${PREF.keys===k?"on":""}" data-k="${k}">${n}</button>`).join("")}</div></div>
-  <label>Graphics: ${GFX==="fast"?"Fast":"Detailed"}<button class="btn ghost sm" id="tGfx">Switch to ${GFX==="fast"?"Detailed":"Fast"}</button></label>
+  <label>Graphics: ${gfxSaved()==="fast"?"Fast":gfxSaved()==="pretty"?"Detailed":"Auto"}<span><button class="btn ghost sm" id="tGfx">Switch to ${GFX==="fast"?"Detailed":"Fast"}</button>${gfxSaved()?` <button class="btn ghost sm" id="tGfxAuto">Auto</button>`:""}</span></label>
  <label>Bug report (device info and recent errors, nothing personal)<button class="btn ghost sm" id="sBug">Copy</button></label>
  </div><p class="sub set-note">Music: "Land of Pirates" and "The Abyss" by Alexander Nakarada (serpentsoundstudios.com), licensed under CC BY 4.0; "Honor Bound" by Bryan Teoh (public domain).</p><p class="sub set-note">Fast graphics are smoother on Chromebooks and older phones. Switching reloads the game.</p>
  <div class="row"><button class="btn" id="sDone">Done</button></div>`);
@@ -5273,8 +5322,12 @@ function openSettings(){const T=[["Normal",1],["Large",1.15],["Larger",1.3]];
  $("#sDone").onclick=()=>{Sound.fx("tap");closeOver()};wireGfx();
  $("#sBug").onclick=async()=>{const t=ERRLOG.report();try{await navigator.clipboard.writeText(t);toast("Copied. Paste it into a GitHub issue or an email.")}catch(e){prompt("Copy this report:",t)}}}
 $("#tSet").onclick=()=>{Sound.fx("tap");openSettings()};
+/* the saved Fast/Detailed choice ("fast" / "pretty"), or "" when the game picks the graphics level for this device */
+function gfxSaved(){try{const v=localStorage.getItem("bioship-gfx2");return v==="fast"||v==="pretty"?v:""}catch(e){return ""}}
 function wireGfx(){const b=$("#tGfx");if(b){b.title="Fast is smoother on Chromebooks and phones. Reloads the game.";
- b.onclick=()=>{Sound.fx("tap");try{localStorage.setItem("bioship-gfx2",GFX==="fast"?"pretty":"fast")}catch(e){}location.reload()}}}
+ b.onclick=()=>{Sound.fx("tap");try{localStorage.setItem("bioship-gfx2",GFX==="fast"?"pretty":"fast")}catch(e){}location.reload()}}
+ const a=$("#tGfxAuto");if(a){a.title="Let the game pick the graphics level for this device. Reloads the game.";
+ a.onclick=()=>{Sound.fx("tap");try{localStorage.removeItem("bioship-gfx2")}catch(e){}location.reload()}}}
 
 /* ============ v8.7 loot illustrations: one drawing per named piece (120) ============ */
 const LOOTART=(()=>{

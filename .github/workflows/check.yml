@@ -13,5 +13,7 @@ jobs:
           node-version: 22
       - name: Build the web app
         run: node scripts/build-web.mjs
+      - name: Unit tests (adaptive quality governor)
+        run: node --test tools/test/*.test.mjs
       - name: Question bank audit (duplicates, giveaways, empty options)
         run: python3 tools/audit/questions.py --strict
