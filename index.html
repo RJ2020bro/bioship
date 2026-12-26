@@ -4829,7 +4829,7 @@ function answer(k){
  save();windChip();if(windMsg)setTimeout(()=>toast(windMsg),500);
  const last=R.hull<=0?"Abandon ship":R.hits>=R.need?(R.boss?"Finish it":"Make landfall"):"Next question";
  $("#charms").hidden=true;
- $("#fbBox").innerHTML=`<div class="fb"><p class="verdict ${cls}">${esc(verdict)}</p>${ok?"":`<p>Answer: <b style="color:var(--bone)">${esc(q.ans)}</b></p>`}<p>${esc(q.exp)}</p><p class="mono src">${esc(TOPIC[q.t].ref)} · USABO area: ${esc(TOPIC[q.t].area)}</p><button class="btn" id="nextBtn">${last}</button></div>`;
+ $("#fbBox").innerHTML=`<div class="fb"><p class="verdict ${cls}">${esc(verdict)}</p>${ok?"":`<p>Answer: <b style="color:var(--bone)">${esc(q.ans)}</b></p>`}<p>${esc(q.exp)}</p><p class="mono src">${esc(TOPIC[q.t].ref)} · Topic: ${esc(TOPIC[q.t].area)}</p><button class="btn" id="nextBtn">${last}</button></div>`;
  $("#nextBtn").onclick=advance;hud();
  $("#play").classList.add("answered");
  setTimeout(()=>{const n=$("#nextBtn"),d=$("#deck");if(n){n.focus({preventScroll:true});if(d.scrollHeight<=d.clientHeight+2)d.scrollTop=0;else n.scrollIntoView({block:"nearest",behavior:"smooth"})}},60);
@@ -4996,7 +4996,7 @@ function openLog(){
  else if(logTab==="loot")body=lootLog();
  else if(logTab==="fleet")body=`<div class="fleet"><div class="s">${shipSVG(SHIP0)}<b>${esc(SHIP0.name)}</b></div>${ISL.map(I=>{const ok=P.ships.includes(I.ship.id);return `<div class="s ${ok?"":"locked"}">${shipSVG(I.ship)}<b>${ok?esc(I.ship.name):"Unknown vessel"}</b></div>`}).join("")}</div>`;
  else body=`<ol class="src-list">
-  <li><b>Scope.</b> Every question is original and written to the content outline of the USA Biology Olympiad (USABO) Open Exam, which follows the International Biology Olympiad theory areas: cell biology, plant and animal anatomy and physiology, ethology, genetics and evolution, ecology, and biosystematics. Past USABO exams are copyrighted by the Center for Excellence in Education and are not reproduced here.</li>
+  <li><b>Scope.</b> Every question is original and covers the main areas of biology: cell biology, plant and animal anatomy and physiology, animal behavior, genetics and evolution, ecology, and classification. No questions are copied from any official exam.</li>
   <li><b>Reference text.</b> OpenStax, <i>Biology 2e</i> (Rice University, CC BY 4.0). Each question cites the chapter it draws on.</li>
   <li><b>Classic experiments cited.</b> Meselson & Stahl, Hershey & Chase, Griffith, Avery–MacLeod–McCarty, Miller & Urey, Anfinsen, Engelmann, Spemann & Mangold, Gurdon, Takahashi & Yamanaka, Paine, Gause, Lorenz, Tinbergen and von Frisch.</li>
   <li><b>Myths and treasures.</b> Drawn from the Kojiki, the Liezi, Journey to the West, Urashima Tarō, the Ramayana, One Thousand and One Nights, the Odyssey and Argonautica, Hesiod and Apollodorus, Pytheas via Strabo, the Book of the Dead, the Tale of the Shipwrecked Sailor, the Fenian and Mythological Cycles, Geoffrey of Monmouth and Preiddeu Annwn, the Prose and Poetic Edda (Þrymskviða), Russian folk tales, Mexica tradition, and Māori and wider Polynesian oral tradition.</li></ol>`;
