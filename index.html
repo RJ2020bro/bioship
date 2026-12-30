@@ -706,7 +706,7 @@ body .logo .t-swash{color:var(--ink-m)}
 #titleUI .t-next{font-size:.82rem;letter-spacing:.06em}
 #titleUI .t-row{display:block;margin:6px 0 0}
 #titleUI #tGo{display:block;width:100%;font-size:1.12rem;padding:16px 18px;letter-spacing:.08em}
-#titleUI .t-row2{display:flex;gap:8px;margin-top:10px;flex-wrap:nowrap}
+#titleUI .t-row2{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 #titleUI .t-row2 .btn{flex:1 1 0;justify-content:center;padding:0 6px;font-size:.95rem;height:44px;min-height:0;white-space:nowrap;border-radius:999px;gap:6px}
 #titleUI .t-row2 .iconbtn{flex:0 0 44px;height:44px}
 #titleUI .t-more{margin-top:12px;font:400 .95rem var(--serif);color:#5a4226}
@@ -782,7 +782,7 @@ body .logo .t-mark{font-family:var(--unc);letter-spacing:.01em;font-size:clamp(2
     <p class="t-days" id="tDays"></p>
     <div class="t-mode" id="tDiff"></div>
     <div class="t-row"><button class="btn" id="tGo">Begin the voyage</button></div>
-    <div class="t-row2"><button class="btn ghost sm" id="tLog"><span class="ico" data-i="book"></span>Logbook</button><button class="btn ghost sm" id="tDuel">1v1 duel</button><button class="btn ghost sm" id="tSet">Settings</button><button class="iconbtn sndBtn" aria-label="Toggle sound"><span class="ico sndIco"></span></button></div>
+    <div class="t-row2"><button class="btn ghost sm" id="tLog"><span class="ico" data-i="book"></span>Logbook</button><button class="btn ghost sm" id="tRush" hidden>Boss rush</button><button class="btn ghost sm" id="tDuel">1v1 duel</button><button class="btn ghost sm" id="tSet">Settings</button><button class="iconbtn sndBtn" aria-label="Toggle sound"><span class="ico sndIco"></span></button></div>
     <details class="t-more"><summary>Hardcore, ranked and leaderboard</summary><div class="t-mode" id="tMode"></div><button class="btn ghost sm" id="tRank">Leaderboard</button><button class="t-reset" id="tReset" hidden>Reset progress</button></details>
     <p class="mono t-ver"><span id="tVer"></span> · <a href="privacy.html" target="_blank" rel="noopener" style="color:inherit">Privacy</a></p>
    </div>
@@ -4777,7 +4777,7 @@ function loadSave(){
  const d=fresh(),s=store.get("save",null);if(!s||typeof s!=="object")return d;
  const ch=s.charms||{};
  return{unlocked:clamp(+s.unlocked||0,0,NODES.length),stars:s.stars&&typeof s.stars=="object"?s.stars:{},ships:Array.isArray(s.ships)?s.ships:[],treasures:Array.isArray(s.treasures)?s.treasures:[],
-  charms:{lens:clamp(+ch.lens||0,0,CAP),nacre:clamp(+ch.nacre||0,0,CAP),tide:clamp(+ch.tide||0,0,CAP)},seen:s.seen&&typeof s.seen=="object"?s.seen:{},stats:s.stats&&typeof s.stats=="object"?s.stats:{},missed:Array.isArray(s.missed)?s.missed.slice(-80):[],best:+s.best||0,days:s.days&&typeof s.days=="object"?{last:String(s.days.last||""),n:+s.days.n||0}:{last:"",n:0},mode:["hardcore","ranked"].includes(s.mode)?s.mode:"normal",loot:s.loot&&typeof s.loot=="object"?s.loot:{},rank:s.rank&&typeof s.rank=="object"?s.rank:{t:0},deckV:+s.deckV||0,deck:s.deck&&typeof s.deck=="object"?s.deck:{},diff:["easy","medium","hard"].includes(s.diff)?s.diff:"medium"};
+  charms:{lens:clamp(+ch.lens||0,0,CAP),nacre:clamp(+ch.nacre||0,0,CAP),tide:clamp(+ch.tide||0,0,CAP)},seen:s.seen&&typeof s.seen=="object"?s.seen:{},stats:s.stats&&typeof s.stats=="object"?s.stats:{},missed:Array.isArray(s.missed)?s.missed.slice(-80):[],best:+s.best||0,days:s.days&&typeof s.days=="object"?{last:String(s.days.last||""),n:+s.days.n||0}:{last:"",n:0},mode:["hardcore","ranked"].includes(s.mode)?s.mode:"normal",loot:s.loot&&typeof s.loot=="object"?s.loot:{},rank:s.rank&&typeof s.rank=="object"?s.rank:{t:0},rush:s.rush&&typeof s.rush=="object"&&+s.rush.best>0?{best:+s.rush.best,n:+s.rush.n||0}:null,deckV:+s.deckV||0,deck:s.deck&&typeof s.deck=="object"?s.deck:{},diff:["easy","medium","hard"].includes(s.diff)?s.diff:"medium"};
 }
 let P=loadSave();
 const save=()=>store.set("save",P);
@@ -4874,7 +4874,7 @@ function toTitle(){
  const i=curIndex(),n=NODES[i],done=P.unlocked>=NODES.length;Scene.set(n);Sound.mood("map");
  daysUI();$("#tNext").innerHTML=done?`Voyage complete · ${P.treasures.length} of ${ISL.length} treasures`:P.unlocked===0?`Your voyage begins at <b>${esc(nodeName(n))}</b>`:`Next: ${n.type==="boss"?"Boss":"Island "+n.num} · <b>${esc(nodeName(n))}</b>`;
  $("#tGo").textContent=done?"Sail again from the start":P.unlocked===0?"Begin the voyage":"Continue the voyage";
- modeUI();Scene.mode("title");titleUI(true);
+ modeUI();rushUI();Scene.mode("title");titleUI(true);
 }
 /* first-run tutorial (plan step 2): three cards, about 30 seconds, skippable, shown once */
 function tutorial(){return new Promise(res=>{const C=[
@@ -4887,7 +4887,7 @@ function tutorial(){return new Promise(res=>{const C=[
 async function beginFromTitle(){
  if(busy)return;Sound.fx("tap");
  if(!store.get("tut",0)&&!TEST&&P.unlocked===0){await tutorial();await wait(380)}
- if(P.unlocked>=NODES.length){const keep={treasures:P.treasures,stats:P.stats,missed:P.missed,best:P.best,mode:P.mode,diff:P.diff,loot:P.loot,deck:P.deck,deckV:P.deckV,rank:{t:0,best:(P.rank||{}).best}};P=fresh();Object.assign(P,keep);save()}
+ if(P.unlocked>=NODES.length){const keep={rush:P.rush,treasures:P.treasures,stats:P.stats,missed:P.missed,best:P.best,mode:P.mode,diff:P.diff,loot:P.loot,deck:P.deck,deckV:P.deckV,rank:{t:0,best:(P.rank||{}).best}};P=fresh();Object.assign(P,keep);save()}
  if(P.mode==="ranked"&&P.unlocked===0){P.rank={t:0,best:(P.rank||{}).best};save()}
  titleUI(false);const i=curIndex();busy=true;await showCard(NODES[i]);busy=false;startRun(i);
 }
@@ -4983,8 +4983,8 @@ function answer(k){
 async function advance(){
  if(!R||busy)return;Sound.fx("tap");
  if(R.shownHull!=null)return;
- if(R.hull<=0)return sink();
- if(R.hits>=R.need)return win();
+ if(R.hull<=0)return R.rush?rushEnd(false):sink();
+ if(R.hits>=R.need)return R.rush?rushNext():win();
  R.qn++;nextQ();
 }
 function useCharm(c){
@@ -5007,6 +5007,37 @@ function closeOver(){const o=$("#over");if(!o.classList.contains("on"))return;o.
 const starRow=n=>`<div class="starrow">${[0,1,2].map(k=>`<i class="${k<n?"":"off"}">${ICON.star}</i>`).join("")}</div>`;
 // Steam achievements (desktop build only; ids must match the ones made in Steamworks, see PACKAGING.md)
 function achieve(id){try{const got=store.get("ach",{});if(got[id])return;got[id]=1;store.set("ach",got);window.bioshipDesktop&&window.bioshipDesktop.steam.unlock(id)}catch(e){}}
+/* Boss rush: every sea boss you've beaten, back to back. The hull carries over between fights and the clock runs the whole way. */
+const rushList=()=>NODES.map((x,k)=>x.type==="boss"&&(P.stars[k]||0)>0?k:-1).filter(k=>k>=0);
+function rushUI(){const b=$("#tRush");if(!b)return;const L=rushList(),best=(P.rush||{}).best;b.hidden=L.length<2||P.mode==="ranked";
+ b.innerHTML=`Boss rush${best?` <small class="mono" style="opacity:.75">· best ${fmtT(best)}</small>`:""}`;b.title=`Fight your ${L.length} beaten sea bosses in a row`}
+async function startRush(){
+ if(busy)return;const L=rushList();if(L.length<2)return;Sound.fx("tap");titleUI(false);
+ const run={list:L,k:0,t0:performance.now(),hull:curDiff().hull};await rushFight(run);
+}
+async function rushFight(run){
+ const i=run.list[run.k],n=NODES[i];busy=true;Scene.set(n);Scene.ship(currentShip());
+ await showCard(n);busy=false;
+ startRun(i);R.rush=run;R.hull=run.hull;R.maxHull=curDiff().hull;
+ $("#hudSea").textContent=`Boss rush · ${run.k+1} of ${run.list.length}`;hud();
+}
+async function rushNext(){
+ busy=true;cancelAnimationFrame(timerRaf);const run=R.rush;run.hull=R.hull;
+ setCine(true);$(".hud").classList.add("off");await Scene.defeat();Sound.fx("land");await wait(400);busy=false;
+ if(++run.k>=run.list.length)return rushEnd(true);
+ $(".hud").classList.remove("off");await rushFight(run);
+}
+function rushEnd(won){
+ const run=R.rush,t=(performance.now()-run.t0)/1000,beat=run.k,tot=run.list.length;cancelAnimationFrame(timerRaf);R=null;
+ if(!won){Scene.sink();Sound.fx("sink")}setCine(true);$(".hud").classList.add("off");
+ const prev=(P.rush||{}).best,isBest=won&&tot===rushList().length&&(!prev||t<prev);
+ if(isBest){P.rush={best:Math.round(t),n:tot};save()}
+ setTimeout(()=>{overlay(`<span class="mono tag" style="color:${won?"var(--amber)":"var(--coral)"}">Boss rush</span><h1>${won?"Every boss down":"Rush over"}</h1>
+  <p class="sub">${won?`${tot} bosses in ${fmtT(t)}${isBest?" · new best":prev?` · best ${fmtT(prev)}`:""}`:`${beat} of ${tot} bosses beaten before the hull gave way.`}</p>
+  <div class="cards"><div class="card"><span class="mono">How it works</span><p>Your hull carries over from fight to fight, so every wrong answer follows you to the next boss. Nothing in your voyage changes here.</p></div></div>
+  <div class="row"><button class="btn" id="retryBtn">Rush again</button><button class="btn ghost" id="mapBtn">Return to port</button></div>`);
+  $("#retryBtn").onclick=()=>{closeOver();$(".hud").classList.remove("off");startRush()};$("#mapBtn").onclick=()=>toTitle()},won?300:1500);
+}
 async function win(){
  busy=true;const i=R.i,n=R.n,stars=R.miss===0?3:R.miss===1?2:1,prevShip=currentShip();cancelAnimationFrame(timerRaf);
  setCine(true);$(".hud").classList.add("off");await Scene.defeat();Sound.fx("land");await wait(500);
@@ -5077,7 +5108,7 @@ function sink(){
   <div class="row"><button class="btn" id="retryBtn">Sail again</button><button class="btn ghost" id="mapBtn">Return to port</button></div>`);
   $("#retryBtn").onclick=()=>{closeOver();Scene.set(n);$(".hud").classList.remove("off");startRun(i)};$("#mapBtn").onclick=()=>toTitle()},1500);
 }
-function wipeVoyage(){const keep={stats:P.stats,missed:P.missed,best:P.best,mode:P.mode,deck:P.deck,diff:P.diff,loot:P.loot,deckV:P.deckV};P=fresh();Object.assign(P,keep);save()}
+function wipeVoyage(){const keep={rush:P.rush,stats:P.stats,missed:P.missed,best:P.best,mode:P.mode,deck:P.deck,diff:P.diff,loot:P.loot,deckV:P.deckV};P=fresh();Object.assign(P,keep);save()}
 function fullReset(){const mode=P.mode,diff=P.diff;P=fresh();P.mode=mode;P.diff=diff;streak=0;save();Scene.ship(currentShip());toast("Everything erased. A new voyage begins.");toTitle()}
 const DIFF={easy:{label:"Easy",d:"40s timer, 4 hull, gentler questions",time:10,hull:4,need:0,q:-.8},medium:{label:"Medium",d:"30s timer, 3 hull, the standard climb",time:0,hull:3,need:0,q:0},hard:{label:"Hard",d:"20s timer, 3 hull, harder questions, +1 hit",time:-10,hull:3,need:1,q:.8}};
 function diffUI(){const m=$("#tDiff");if(!m)return;m.innerHTML=`<span class="mono seg-k">Difficulty</span><div class="seg seg3" role="radiogroup" aria-label="Difficulty">${Object.entries(DIFF).map(([k,v])=>`<button role="radio" aria-checked="${P.diff===k}" class="${P.diff===k?"on":""} d-${k}" data-d="${k}"><b>${v.label}</b><small>${v.d}</small></button>`).join("")}</div>`;
@@ -5162,7 +5193,7 @@ function sndIcon(){$$(".sndIco").forEach(e=>e.innerHTML=Sound.on?ICON.sound:ICON
 $("#tLog").onclick=()=>{Sound.fx("tap");openLog()};
 $("#hudLog").onclick=()=>{Sound.fx("tap");if(R&&!R.done){R.paused=true;cancelAnimationFrame(timerRaf);const rem=R.tEnd-performance.now();openLog();const c=$("#closeLog");c.onclick=()=>{closeOver();if(R){R.paused=false;R.tEnd=performance.now()+rem;timerRaf=requestAnimationFrame(tickTimer)}}}else openLog()};
 $$(".sndBtn").forEach(b=>b.onclick=()=>{Sound.init();Sound.toggle();sndIcon()});
-$("#tGo").onclick=beginFromTitle;
+$("#tGo").onclick=beginFromTitle;$("#tRush").onclick=startRush;
 
 /* ---------------- keyboard ---------------- */
 addEventListener("keydown",e=>{
