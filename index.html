@@ -283,7 +283,7 @@ html.rm *,html.rm *:before,html.rm *:after{animation-duration:.01ms!important;an
  background:linear-gradient(180deg,rgba(9,24,31,.86),rgba(7,19,25,.96) 35%);box-shadow:0 -18px 40px rgba(0,0,0,.35);
  transition:transform .8s cubic-bezier(.6,0,.2,1),opacity .6s;display:block;padding:0 16px calc(16px + var(--safe-b))}
 #play.cine .deck{transform:translateY(105%);opacity:0;pointer-events:none;max-width:none;padding:0 16px calc(16px + var(--safe-b))}
-#play.answered .deck{height:auto;max-height:86dvh}
+#play.answered .deck{height:auto;max-height:calc(100dvh - 196px - var(--safe-t))}
 #play .timer{border-radius:18px 18px 0 0;overflow:hidden}
 @media(min-width:1000px) and (min-height:560px){
  #play .deck{top:0;bottom:0;left:auto;right:0;height:auto;width:min(520px,40vw);border-top:0;border-left:1px solid rgba(143,245,207,.16);border-radius:0;display:flex;flex-direction:column;justify-content:center;
@@ -725,8 +725,9 @@ body .logo .t-swash{color:var(--ink-m)}
    lettering of Sea of Thieves and Hades than to stock fantasy serifs. Body text stays Alegreya for reading. */
 :root{--unc:"Uncial Antiqua","IM Fell English",Georgia,serif}
 body .logo .t-mark{font-family:var(--unc);letter-spacing:.01em;font-size:clamp(2.6rem,min(9vw,11vh),5.4rem)}
-.over h1{font-family:var(--unc);letter-spacing:0;font-size:clamp(1.9rem,7vw,2.7rem);line-height:1.12}
-.btn,#tGo,#bootGo{font-family:var(--unc)!important;letter-spacing:.03em;font-variant:normal;text-transform:none}
+.over h1{font-family:"IM Fell English SC",var(--unc);letter-spacing:.01em;font-size:clamp(1.9rem,7vw,2.6rem);line-height:1.12}
+/* the uncial is kept for the wordmark only; buttons and headings use the old-print small caps, which read at a glance */
+.btn,#tGo,#bootGo{font-family:"IM Fell English SC",Georgia,serif!important;letter-spacing:.04em;font-variant:normal;text-transform:none;font-size:1.08em}
 .btn.ghost,.btn.sm{font-family:var(--fell);letter-spacing:.06em}
 /* 10.9 readability pass */
 /* phones: live blur over the moving 3D scene is re-rendered every frame and is a big cost on iPhone; use solid tints instead */
@@ -3255,7 +3256,7 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const BUILD = "11.7";
+const BUILD = "11.8";
 /* 11.7 graphics tiers.
    low    = the old Fast path (Lambert shading, no post pass): same cost as before.
    medium = phones/tablets: PBR materials with a runtime-generated detail texture, half-res emissive bloom,
