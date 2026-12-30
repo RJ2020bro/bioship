@@ -326,6 +326,23 @@ html.rm *,html.rm *:before,html.rm *:after{animation-duration:.01ms!important;an
 .win2 .tr-hero{margin:0;width:min(140px,34vw)}
 .win2 .morph{margin:0;width:100%;max-width:240px}
 .rew2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
+body.photo .hud,body.photo .deck,body.photo .titleui,body.photo .card,body.photo .chestcue,body.photo .over,body.photo .veil,body.photo .toast,body.photo .grain,body.photo .flash{visibility:hidden!important;opacity:0!important}
+.photobar{position:fixed;z-index:60;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 14px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.55));pointer-events:none;transition:opacity .4s}
+.photobar[hidden]{display:none}.photobar p{margin:0;font-size:14px;color:#fff;opacity:.85;text-shadow:0 1px 3px #000}.photobar .phb{display:flex;gap:10px;pointer-events:auto}
+.photobar.dim{opacity:.25}
+.weak{padding:16px 18px;border-radius:14px;border:1px solid rgba(120,70,20,.3);background:rgba(255,246,222,.5);margin:0 0 16px;text-align:left}
+.weak h3{margin:0 0 4px;font:500 1.15rem/1.2 var(--serif)}.weak p{margin:0 0 10px;font-size:.94rem;opacity:.85}
+.weak ul{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:6px}.weak li{padding:4px 10px;border-radius:999px;border:1px solid rgba(120,70,20,.3);font-size:.88rem}
+.weak li small{opacity:.7;margin-left:6px}
+.drill .opt{width:100%}.drill .opts{display:grid;gap:8px;margin:12px 0}.drill .rq{font:500 1.12rem/1.4 var(--serif);margin:8px 0}
+.bestiary{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.lcard{position:relative;padding:16px 16px 14px;border-radius:12px;border:1px solid rgba(120,70,20,.28);background:rgba(255,246,222,.55);overflow:hidden;text-align:left}
+.lcard:before{content:"";position:absolute;inset:5px;border:1px solid rgba(120,70,20,.14);border-radius:8px;pointer-events:none}
+.lcard .sig{float:right;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:400 1.1rem "IM Fell English SC",serif;color:#1a1008;margin:0 0 4px 8px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.lcard h4{margin:0 0 2px;font:500 1.12rem/1.2 var(--serif)}.lcard .mono{font-size:.7rem;letter-spacing:.06em;opacity:.75}
+.lcard p{clear:both;margin:8px 0 0;opacity:.85;font-size:.9rem;line-height:1.45}
+.lcard.locked{opacity:.5}.lcard.locked h4{letter-spacing:.2em}
+.lcard.boss{border-color:rgba(160,40,20,.45)}
 .lore2{text-align:left;margin:16px 0 8px;border-top:1px solid var(--line)}
 .lore2 details{border-bottom:1px solid var(--line)}
 .lore2 summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;padding:12px 4px;font:500 1rem var(--serif);color:var(--bone)}
@@ -772,7 +789,7 @@ body .logo .t-mark{font-family:var(--unc);letter-spacing:.01em;font-size:clamp(2
   <div class="hud off">
    <button class="iconbtn" id="leaveBtn" aria-label="Return to port"><span class="ico" data-i="back"></span></button>
    <div class="hud-title"><span class="mono" id="hudSea"></span><b id="hudName"></b><div id="hudProg"></div></div>
-   <div class="hud-r"><div class="wind" id="wind" aria-label="Fair wind streak"></div><div class="hullbox" id="hull" aria-label="Hull"></div><div class="hud-btns"><button class="iconbtn sm sndBtn" aria-label="Toggle sound"><span class="ico sndIco"></span></button><button class="iconbtn sm" id="hudLog" aria-label="Logbook"><span class="ico" data-i="book"></span></button></div></div>
+   <div class="hud-r"><div class="wind" id="wind" aria-label="Fair wind streak"></div><div class="hullbox" id="hull" aria-label="Hull"></div><div class="hud-btns"><button class="iconbtn sm sndBtn" aria-label="Toggle sound"><span class="ico sndIco"></span></button><button class="iconbtn sm" id="hudPhoto" aria-label="Photo mode"><span class="ico" data-i="camera"></span></button><button class="iconbtn sm" id="hudLog" aria-label="Logbook"><span class="ico" data-i="book"></span></button></div></div>
   </div>
   <div class="titleui" id="titleUI">
    <div class="t-in">
@@ -782,7 +799,7 @@ body .logo .t-mark{font-family:var(--unc);letter-spacing:.01em;font-size:clamp(2
     <p class="t-days" id="tDays"></p>
     <div class="t-mode" id="tDiff"></div>
     <div class="t-row"><button class="btn" id="tGo">Begin the voyage</button></div>
-    <div class="t-row2"><button class="btn ghost sm" id="tLog"><span class="ico" data-i="book"></span>Logbook</button><button class="btn ghost sm" id="tRush" hidden>Boss rush</button><button class="btn ghost sm" id="tDuel">1v1 duel</button><button class="btn ghost sm" id="tSet">Settings</button><button class="iconbtn sndBtn" aria-label="Toggle sound"><span class="ico sndIco"></span></button></div>
+    <div class="t-row2"><button class="btn ghost sm" id="tLog"><span class="ico" data-i="book"></span>Logbook</button><button class="btn ghost sm" id="tRush" hidden>Boss rush</button><button class="btn ghost sm" id="tDuel">1v1 duel</button><button class="btn ghost sm" id="tSet">Settings</button><button class="btn ghost sm" id="tPhoto"><span class="ico" data-i="camera"></span>Photo</button><button class="iconbtn sndBtn" aria-label="Toggle sound"><span class="ico sndIco"></span></button></div>
     <details class="t-more"><summary>Hardcore, ranked and leaderboard</summary><div class="t-mode" id="tMode"></div><button class="btn ghost sm" id="tRank">Leaderboard</button><button class="t-reset" id="tReset" hidden>Reset progress</button></details>
     <p class="mono t-ver"><span id="tVer"></span> · <a href="privacy.html" target="_blank" rel="noopener" style="color:inherit">Privacy</a></p>
    </div>
@@ -808,6 +825,7 @@ body .logo .t-mark{font-family:var(--unc);letter-spacing:.01em;font-size:clamp(2
 <div class="veil" id="veil"><div class="sheet" id="sheet"></div></div>
 <div class="over" id="over"><div class="over-in" id="overIn"></div></div>
 <div class="toast" id="toast"></div>
+<div class="photobar" id="photoBar" hidden role="dialog" aria-label="Photo mode"><p id="photoHint">Drag to look around.</p><div class="phb"><button class="btn sm" id="photoSave">Save photo</button><button class="btn ghost sm" id="photoExit">Done</button></div></div>
 <script>/* three.js r149, MIT License, Copyright 2010-2023 three.js authors */
 /**
  * @license
@@ -2931,6 +2949,7 @@ function creatureOld(kind,n,glow,big){
  return `<svg viewBox="0 0 240 180" aria-hidden="true">${g}</svg>`;
 }
 const ICON={
+ camera:`<svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`,
  lens:`<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 9a3.5 3.5 0 0 1 3-3" stroke="currentColor" stroke-width="1.4" fill="none" opacity=".6"/></svg>`,
  nacre:`<svg viewBox="0 0 24 24"><path d="M12 20C5 20 3 13 3 10c3 0 5-5 9-5s6 5 9 5c0 3-2 10-9 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 20V7M8 19l-2-9M16 19l2-9" stroke="currentColor" stroke-width="1.2" opacity=".7"/></svg>`,
  tide:`<svg viewBox="0 0 24 24"><path d="M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2 19c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".55"/><circle cx="12" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 5.4v1.8l1.2.8" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>`,
@@ -3256,7 +3275,7 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const BUILD = "11.8";
+const BUILD = "11.9";
 /* 11.7 graphics tiers.
    low    = the old Fast path (Lambert shading, no post pass): same cost as before.
    medium = phones/tablets: PBR materials with a runtime-generated detail texture, half-res emissive bloom,
@@ -4667,7 +4686,7 @@ const sunDir=new T3.Vector3(.4,.3,-1).normalize();
    if(R3.shadowMap.enabled&&(shadowTick-=rdt)<=0){shadowTick=.5;scene.traverse(o=>{if(o.isMesh&&!o.castShadow&&o.material&&!Array.isArray(o.material)&&!o.material.transparent&&(o.material.isMeshStandardMaterial||o.material.isMeshLambertMaterial)){o.castShadow=o.receiveShadow=true}})}
 }
   Post.reflect(scene,cam,[water,water.userData.far,parts,weatherPts,rainLines,boltL],water.material);
-  Post.render(scene,cam,time)}
+  Post.render(scene,cam,time);if(Scene.__shot){const f=Scene.__shot;Scene.__shot=null;let u=null;try{u=R3.domElement.toDataURL("image/jpeg",.92)}catch(e){}f(u)}}
  function shipTickAnim(g){const a=g.userData.anim;if(a)a.forEach(f=>f(time))}
  const anim=(type,dur,extra)=>new Promise(res=>{st.anim=Object.assign({type,t0:time,dur,done:res},extra||{})});
  const tween=(dur,fn)=>new Promise(res=>{const t0=time,step=()=>{const p=clamp((time-t0)/dur,0,1);fn(p);if(p<1&&on)requestAnimationFrame(step);else res()};step()});
@@ -5155,17 +5174,41 @@ function chartHTML(w){
  for(let i=1;i<pts.length;i++){const[a,b]=[pts[i-1],pts[i]],m=(b[1]-a[1])/2,seg=` C${a[0]} ${a[1]+m} ${b[0]} ${b[1]-m} ${b[0]} ${b[1]}`;d+=seg;if(i<=Math.min(P.unlocked,pts.length-1))dOn+=seg}
  return `<div class="route" style="height:${y}px"><svg viewBox="0 0 ${w} ${y}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#2a5a64" stroke-width="1.4" stroke-dasharray="2 7"/>${P.unlocked>0?`<path d="${dOn}" fill="none" stroke="#8ff5cf" stroke-width="2" opacity=".75"/>`:""}</svg>${h}</div>`;
 }
+const DRILL_N=6;
+function weakTopics(){const out=[];Object.keys(TOPIC).forEach(t=>{if(!QB[t])return;const[a,c]=P.stats[t]||[0,0],m=P.missed.filter(x=>x.split(":")[0]===t).length;if(a<2&&!m)return;const acc=a?c/a:1;if(acc>=.9&&!m)return;out.push({t,a,c,m,score:(1-acc)+m*.12})});return out.sort((x,y)=>y.score-x.score).slice(0,3)}
+let DR=null;
+function startDrill(){const wk=weakTopics();if(!wk.length)return;const ts=wk.map(w=>w.t),qs=[],seen=new Set();
+ P.missed.slice().reverse().forEach(m=>{const[t,k]=m.split(":");if(ts.includes(t)&&QB[t]&&QB[t][+k]&&!seen.has(m)&&qs.length<3){seen.add(m);qs.push([t,+k])}});
+ let g=0;while(qs.length<DRILL_N&&g++<200){const t=ts[qs.length%ts.length],k=Math.floor(Math.random()*QB[t].length);if(!seen.has(t+":"+k)){seen.add(t+":"+k);qs.push([t,k])}}
+ DR={qs:shuffle(qs),i:0,ok:0};drillQ()}
+function drillQ(){if(!DR)return;if(DR.i>=DR.qs.length)return drillEnd();const[t,k]=DR.qs[DR.i],q=QB[t][k],o=shuffle([{t:q[1],ok:1},{t:q[2]},{t:q[3]},{t:q[4]}]);
+ overlay(`<div class="drill"><span class="mono tag">Practice voyage · ${DR.i+1} of ${DR.qs.length}</span><p class="mono" style="margin:6px 0 0;opacity:.7">${esc(TOPIC[t].name)}</p><p class="rq">${esc(q[0])}</p><div class="opts">${o.map((x,j)=>`<button class="opt" data-k="${j}"><span class="k">${"ABCD"[j]}</span><span>${esc(x.t)}</span></button>`).join("")}</div><div id="drFb"></div><div class="settings"><button class="btn ghost sm" id="drQuit">Stop practice</button></div></div>`);
+ $("#drQuit").onclick=()=>{DR=null;openLog()};
+ $$("#overIn .opt").forEach(b=>b.onclick=()=>{if(b.disabled)return;const j=+b.dataset.k,ok=!!o[j].ok;$$("#overIn .opt").forEach((x,i)=>{x.disabled=true;x.classList.add(o[i].ok?"right":i===j?"wrong":"fade")});
+  const st=P.stats[t]=P.stats[t]||[0,0];st[0]++;if(ok){st[1]++;DR.ok++}const mid=t+":"+k;P.missed=P.missed.filter(m=>m!==mid);if(!ok)P.missed.push(mid);save();Sound.fx(ok?"good":"bad");
+  $("#drFb").innerHTML=`<div class="fb"><p class="verdict ${ok?"ok":"no"}">${ok?"Right.":"Not quite."}</p>${ok?"":`<p>Answer: <b style="color:var(--bone)">${esc(q[1])}</b></p>`}<p>${esc(q[5])}</p><button class="btn sm" id="drNext">${DR.i+1<DR.qs.length?"Next question":"Finish"}</button></div>`;
+  $("#drNext").onclick=()=>{Sound.fx("tap");DR.i++;drillQ()}})}
+function drillEnd(){const n=DR.qs.length,ok=DR.ok;DR=null;Sound.fx(ok>=n-1?"land":"tap");
+ overlay(`<span class="mono tag">Practice voyage</span><h1>${ok} of ${n}</h1><p class="sub">${ok===n?"Clean sweep. These topics are getting stronger.":ok>=n/2?"Solid. Anything you missed stays in your Review tab.":"Rough waters. Read the explanations in Review, then try again."}</p><div class="settings"><button class="btn ghost sm" id="drAgain">Practice again</button><button class="btn sm" id="drBack">Back to logbook</button></div>`);
+ $("#drAgain").onclick=()=>{startDrill()};$("#drBack").onclick=()=>{logTab="review";openLog()}}
+function bestiary(){let got=0,tot=0;const cards=NODES.map((n,i)=>{const isB=n.type==="boss",m=isB?n.boss:n.isl.mon;if(!m)return"";tot++;const ok=(P.stars[i]||0)>0;if(ok)got++;
+  const glow=isB?BOSSPAL[n.leg].glow:n.isl.pal.glow,from=isB?"Sea boss":esc(n.isl.cult),txt=isB?m.fact:(m.lore||"");
+  return ok?`<div class="lcard${isB?" boss":""}"><div class="sig" style="background:${glow}">${esc(m.name.replace(/^The /,"").charAt(0))}</div><span class="mono">${n.num} · ${from}</span><h4>${esc(m.name)}</h4><p>${esc(txt)}</p></div>`
+  :`<div class="lcard locked"><div class="sig" style="background:#3a4a50">?</div><span class="mono">${n.num} · ${isB?"Sea boss":"Unknown"}</span><h4>· · ·</h4><p>Defeat it to learn its story.</p></div>`}).join("");
+ return `<p class="sub" style="margin-top:0">${got} of ${tot} monsters recorded. Every one comes from a real myth or folk tale.</p><div class="bestiary">${cards}</div>`}
 function openLog(){
- const tabs={chart:"Chart",review:"Review",islands:"Islands",hold:"Treasure",loot:"Loot",fleet:"Fleet",sources:"Sources"};
+ const tabs={chart:"Chart",review:"Review",beasts:"Bestiary",islands:"Islands",hold:"Treasure",loot:"Loot",fleet:"Fleet",sources:"Sources"};
  let body="";
  if(logTab==="chart")body=`<div id="chartBox"></div>`;
  else if(logTab==="review"){
   const rows=Object.keys(TOPIC).filter(t=>P.stats[t]&&P.stats[t][0]).map(t=>{const[a,c]=P.stats[t],pc=Math.round(c/a*100);return `<div class="stat"><span>${esc(TOPIC[t].name)}</span><i><b style="width:${pc}%" class="${pc<50?"lo":pc<75?"mid":""}"></b></i><em>${pc}% <small>${c}/${a}</small></em></div>`});
   const tot=Object.values(P.stats).reduce((x,[a,c])=>[x[0]+a,x[1]+c],[0,0]);
   const miss=P.missed.slice().reverse().map(m=>{const[t,k]=m.split(":"),q=QB[t]&&QB[t][+k];if(!q)return"";return `<div class="rv" data-m="${esc(m)}"><span class="mono tag">${esc(TOPIC[t].name)}</span><p class="rq">${esc(q[0])}</p><div class="ra" hidden><p><b>${esc(q[1])}</b></p><p>${esc(q[5])}</p></div><div class="rb"><button class="btn ghost sm rshow">Show answer</button><button class="btn sm rgot" hidden>Got it</button></div></div>`}).join("");
-  body=`<div class="sumrow"><div><b>${tot[0]?Math.round(tot[1]/tot[0]*100):0}%</b><span class="mono">Accuracy</span></div><div><b>${tot[0]}</b><span class="mono">Answered</span></div><div><b>${P.best}</b><span class="mono">Best wind</span></div></div>
+  const wk=weakTopics();
+  body=`${wk.length?`<div class="weak"><h3>Your weakest topics</h3><p>Practice voyage: ${DRILL_N} questions on just these. No hull damage, nothing to lose.</p><ul>${wk.map(w=>`<li>${esc(TOPIC[w.t].name)}<small>${w.a?Math.round(w.c/w.a*100)+"%":""}${w.m?` · ${w.m} missed`:""}</small></li>`).join("")}</ul><button class="btn sm" id="drillGo">Start practice voyage</button></div>`:""}<div class="sumrow"><div><b>${tot[0]?Math.round(tot[1]/tot[0]*100):0}%</b><span class="mono">Accuracy</span></div><div><b>${tot[0]}</b><span class="mono">Answered</span></div><div><b>${P.best}</b><span class="mono">Best wind</span></div></div>
   ${rows.length?`<h3 class="lh">By topic</h3><div class="stats">${rows.join("")}</div>`:""}
   <h3 class="lh">Missed questions <small>${P.missed.length}</small></h3>${miss||`<p class="sub">No missed questions yet. Anything you get wrong lands here for review.</p>`}`}
+ else if(logTab==="beasts")body=bestiary();
  else if(logTab==="islands")body=`<div class="loglist">${NODES.map((n,i)=>{if(n.type!=="isl")return"";const I=n.isl,ok=!!P.stars[i];
   return ok?`<div class="entry"><span class="mono tag">${n.num} · ${esc(I.cult)} · ${esc(TOPIC[I.topic].name)}</span><h4>${esc(I.name)}</h4><p><b>The myth.</b> ${esc(I.myth)}</p><p><b>${esc(I.ship.name)}.</b> ${esc(I.ship.text)}</p><p><b>Why biology lives here.</b> ${esc(I.bio)}</p></div>`
   :`<div class="entry locked"><span class="mono">${n.num} · Uncharted</span><h4>${i<=P.unlocked?esc(I.name):"· · ·"}</h4><p>Make landfall to record this island.</p></div>`}).join("")}</div>`;
@@ -5183,6 +5226,7 @@ function openLog(){
  if(logTab==="chart"){const box=$("#chartBox");box.innerHTML=chartHTML(box.clientWidth||Math.min(560,innerWidth-40))}
  $$("#overIn .rv").forEach(r=>{r.querySelector(".rshow").onclick=()=>{r.querySelector(".ra").hidden=false;r.querySelector(".rshow").hidden=true;r.querySelector(".rgot").hidden=false;Sound.fx("tap")};
   r.querySelector(".rgot").onclick=()=>{P.missed=P.missed.filter(m=>m!==r.dataset.m);save();Sound.fx("good");r.classList.add("done");setTimeout(()=>openLog(),350)}});
+ const dg=$("#drillGo");if(dg)dg.onclick=()=>{Sound.fx("tap");startDrill()};
  $$("#overIn .tabs button").forEach(b=>b.onclick=()=>{logTab=b.dataset.t;Sound.fx("tap");openLog()});
  $("#closeLog").onclick=()=>{closeOver()};
  $("#sndBtn2").onclick=()=>{Sound.init();Sound.toggle();sndIcon();$("#sndBtn2").textContent=Sound.on?"Sound: on":"Sound: off"};
@@ -5193,11 +5237,23 @@ function sndIcon(){$$(".sndIco").forEach(e=>e.innerHTML=Sound.on?ICON.sound:ICON
 $("#tLog").onclick=()=>{Sound.fx("tap");openLog()};
 $("#hudLog").onclick=()=>{Sound.fx("tap");if(R&&!R.done){R.paused=true;cancelAnimationFrame(timerRaf);const rem=R.tEnd-performance.now();openLog();const c=$("#closeLog");c.onclick=()=>{closeOver();if(R){R.paused=false;R.tEnd=performance.now()+rem;timerRaf=requestAnimationFrame(tickTimer)}}}else openLog()};
 $$(".sndBtn").forEach(b=>b.onclick=()=>{Sound.init();Sound.toggle();sndIcon()});
+let photoRem=null,photoDim=0;
+function photoOn(){if(document.body.classList.contains("photo"))return;Sound.fx("tap");if(R&&!R.done&&!R.paused){R.paused=true;cancelAnimationFrame(timerRaf);photoRem=R.tEnd-performance.now()}else photoRem=null;
+ document.body.classList.add("photo");$("#photoHint").textContent="Drag to look around.";const b=$("#photoBar");b.hidden=false;b.classList.remove("dim");clearTimeout(photoDim);photoDim=setTimeout(()=>b.classList.add("dim"),2500)}
+function photoOff(){document.body.classList.remove("photo");$("#photoBar").hidden=true;if(photoRem!=null&&R){R.paused=false;R.tEnd=performance.now()+photoRem;timerRaf=requestAnimationFrame(R.duel?duelTick:tickTimer)}photoRem=null}
+$("#hudPhoto").onclick=photoOn;$("#tPhoto").onclick=photoOn;$("#photoExit").onclick=()=>{Sound.fx("tap");photoOff()};
+$("#photoBar").addEventListener("pointerdown",()=>{const b=$("#photoBar");b.classList.remove("dim");clearTimeout(photoDim);photoDim=setTimeout(()=>b.classList.add("dim"),2500)});
+$("#photoSave").onclick=()=>{const b=$("#photoBar");b.style.visibility="hidden";Scene.__shot=u=>{b.style.visibility="";if(!u){toast("Could not save the picture");return}
+ const name="bioship-"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")+".jpg";Sound.fx("good");$("#photoHint").textContent="Photo saved";
+ fetch(u).then(r=>r.blob()).then(bl=>{const f=typeof File==="function"?new File([bl],name,{type:"image/jpeg"}):null;
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"BioShip"}).catch(()=>{});return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)})}};
 $("#tGo").onclick=beginFromTitle;$("#tRush").onclick=startRush;
 
 /* ---------------- keyboard ---------------- */
 addEventListener("keydown",e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(document.body.classList.contains("photo")){if(e.key==="Escape"||e.key==="p")photoOff();return}
  if($("#veil").classList.contains("on")){if(e.key==="Escape"){const s=$("#stayBtn");s?s.click():closeVeil()}return}
  if($("#over").classList.contains("on")){if(e.key==="Enter"&&document.activeElement.tagName!=="BUTTON"){const b=$("#claimBtn:not([hidden])")||$("#contBtn")||$("#retryBtn")||$("#mapBtn");if(b){e.preventDefault();b.click()}}return}
  if($("#titleUI").classList.contains("on")){if(e.key==="Enter"){e.preventDefault();beginFromTitle()}return}
