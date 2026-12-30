@@ -11,7 +11,7 @@ mkdirSync(out, { recursive: true });
 let html = readFileSync(root + 'index.html', 'utf8');
 const h = createHash('sha256').update(html);
 for (const f of ['net.js', 'firebase-config.js', 'pwa/sw.js']) if (existsSync(root + f)) h.update(readFileSync(root + f));
-if (existsSync(root + 'sculpt')) for (const f of readdirSync(root + 'sculpt').sort()) h.update(readFileSync(root + 'sculpt/' + f));
+for (const d of ['sculpt', 'music']) if (existsSync(root + d)) for (const f of readdirSync(root + d).sort()) h.update(readFileSync(root + d + '/' + f));
 const version = h.digest('hex').slice(0, 12);
 
 const head = `
@@ -43,7 +43,8 @@ cpSync(root + 'pwa/manifest.webmanifest', out + 'manifest.webmanifest');
 cpSync(root + 'pwa/icons', out + 'icons', { recursive: true });
 for (const f of ['net.js', 'firebase-config.js']) if (existsSync(root + f)) cpSync(root + f, out + f);
 cpSync(root + 'pwa/privacy.html', out + 'privacy.html');
-if (existsSync(root + 'sculpt')) cpSync(root + 'sculpt', out + 'sculpt', { recursive: true });
+// Every runtime folder index.html fetches must be copied, or the deployed site loses it (music was missing from 11.3 to 11.9).
+for (const d of ['sculpt', 'music']) if (existsSync(root + d)) cpSync(root + d, out + d, { recursive: true });
 if (existsSync(root + '.nojekyll')) cpSync(root + '.nojekyll', out + '.nojekyll');
 
 console.log(`www/ built (cache version ${version})`);
