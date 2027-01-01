@@ -249,7 +249,7 @@ html.rm *,html.rm *:before,html.rm *:after{animation-duration:.01ms!important;an
 .src-list li{margin-bottom:10px}
 .src-list a{color:var(--glow)}
 .settings{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
-.toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));z-index:60;transform:translateX(-50%) translateY(20px);opacity:0;padding:10px 16px;border-radius:999px;background:var(--bone);color:var(--ink);font-size:.9rem;transition:opacity .3s,transform .3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));z-index:60;transform:translateX(-50%) translateY(20px);opacity:0;padding:10px 16px;border-radius:999px;background:var(--bone);color:var(--ink);font-size:.9rem;transition:opacity .3s,transform .3s;pointer-events:none;width:max-content;max-width:calc(100% - 32px);text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
 
 /* ---------- v2 ---------- */
@@ -3275,7 +3275,7 @@ const Sound=(()=>{
 /* ============ 3D helpers (three.js r149, inlined) ============ */
 const T3=window.THREE;
 /* v8 graphics tier: "fast" swaps PBR for Lambert shading (much cheaper on Chromebooks/phones) */
-const BUILD = "11.9";
+const BUILD = "11.10";
 /* 11.7 graphics tiers.
    low    = the old Fast path (Lambert shading, no post pass): same cost as before.
    medium = phones/tablets: PBR materials with a runtime-generated detail texture, half-res emissive bloom,
@@ -4994,7 +4994,7 @@ function answer(k){
  save();windChip();if(windMsg)setTimeout(()=>toast(windMsg),500);
  const last=R.hull<=0?"Abandon ship":R.hits>=R.need?(R.boss?"Finish it":"Make landfall"):"Next question";
  $("#charms").hidden=true;
- $("#fbBox").innerHTML=`<div class="fb"><p class="verdict ${cls}">${esc(verdict)}</p>${ok?"":`<p>Answer: <b style="color:var(--bone)">${esc(q.ans)}</b></p>`}<p>${esc(q.exp)}</p><p class="mono src">${esc(TOPIC[q.t].ref)} · Topic: ${esc(TOPIC[q.t].area)}</p><button class="btn" id="nextBtn">${last}</button></div>`;
+ $("#fbBox").innerHTML=`<div class="fb"><p class="verdict ${cls}">${esc(verdict)}</p>${ok?"":`<p>Answer: <b style="color:var(--bone)">${esc(q.ans)}</b></p>`}<p>${esc(q.exp)}</p><p class="mono src">${esc(TOPIC[q.t].ref)} · ${esc(TOPIC[q.t].area)}</p><button class="btn" id="nextBtn">${last}</button></div>`;
  $("#nextBtn").onclick=advance;hud();
  $("#play").classList.add("answered");
  setTimeout(()=>{const n=$("#nextBtn"),d=$("#deck");if(n){n.focus({preventScroll:true});if(d.scrollHeight<=d.clientHeight+2)d.scrollTop=0;else n.scrollIntoView({block:"nearest",behavior:"smooth"})}},60);
